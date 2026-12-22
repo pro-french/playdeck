@@ -1,4 +1,4 @@
-/* X and O — Drawn Ink Board on Warm Paper */
+/* X and O: Drawn Ink Board on Warm Paper */
 .xo-shell {
   display: flex;
   flex-direction: column;
@@ -145,7 +145,7 @@
   height: 100%;
 }
 
-/* Classic open # grid lines — drawn between cells, not around each cell */
+/* Classic open # grid lines, drawn between cells, not around each cell */
 .xo-cell {
   position: relative;
   display: flex;
@@ -352,7 +352,7 @@
   font-weight: 600;
 }
 
-/* Difficulty list — clean stacked radio-like rows */
+/* Difficulty list: clean stacked radio-like rows */
 .difficulty-list {
   display: flex;
   flex-direction: column;
@@ -447,7 +447,7 @@
   color: var(--ink-o);
 }
 
-/* Scoreboard — clean tabular numbers */
+/* Scoreboard: clean tabular numbers */
 .score-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

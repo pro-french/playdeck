@@ -39,6 +39,7 @@ function markSvg(mark, isGhost = false) {
 }
 
 function statsBucketKey(prefs) {
+  if (prefs.mode === 'online') return 'online';
   return prefs.mode === 'human' ? 'human' : `ai:${prefs.level}`;
 }
 
@@ -53,7 +54,7 @@ function buildCellLabel(index, value) {
   return `Row ${row}, Column ${col}, ${state}`;
 }
 
-export default function mountXAndO(container, { storage, sound, navigateHome }) {
+export default function mountXAndO(container, { storage, sound, profiles, multiplayer, navigateHome }) {
   let prefs = { ...DEFAULT_PREFS, ...(storage.get(PREFS_KEY, {}) || {}) };
   if (!AI_LEVELS.some((l) => l.id === prefs.level)) {
     prefs.level = DEFAULT_PREFS.level;
@@ -75,8 +76,20 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
   let aiTimer = null;
   let roundCount = 0;
 
+  let onlineRoom = null;
+  let onlineSymbol = 'X';
+  let onlinePeer = null;
+  let onlineBusy = false;
+  let onlineStatusText = '';
+  let onlineStatusKind = '';
+
+  const canOnline = Boolean(
+    multiplayer && typeof multiplayer.isAvailable === 'function' && multiplayer.isAvailable()
+  );
+
   function savePrefs() {
-    storage.set(PREFS_KEY, prefs);
+    const toSave = prefs.mode === 'online' ? { ...prefs, mode: 'ai' } : prefs;
+    storage.set(PREFS_KEY, toSave);
   }
 
   function getBucket() {
@@ -114,7 +127,7 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
           <a href="#/" class="back-link" id="xo-back-btn">&larr; Library</a>
           <h1>X and O</h1>
         </div>
-        <span class="xo-mode-pill" id="xo-mode-pill">AI · World-class</span>
+        <span class="xo-mode-pill" id="xo-mode-pill">World-class AI</span>
       </div>
 
       <div class="xo-layout">
@@ -150,6 +163,7 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
             <div class="segmented" role="group" aria-label="Choose opponent type">
               <button type="button" class="seg-btn" data-mode="ai" aria-pressed="true">vs. AI</button>
               <button type="button" class="seg-btn" data-mode="human" aria-pressed="false">vs. Human</button>
+              ${canOnline ? '<button type="button" class="seg-btn" data-mode="online" aria-pressed="false">Online</button>' : ''}
             </div>
           </section>
 
@@ -181,6 +195,44 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
             <p class="symbol-label">
               Two players on one screen. <strong style="color: var(--ink-x);">X</strong> plays first, <strong style="color: var(--ink-o);">O</strong> plays second.
             </p>
+            <div class="versus-pickers" id="xo-versus-pickers">
+              <label class="versus-row">
+                <span class="versus-label" style="color: var(--ink-x);">Player X</span>
+                <select class="versus-select" id="xo-p1-select" aria-label="Choose Player X profile"></select>
+              </label>
+              <label class="versus-row">
+                <span class="versus-label" style="color: var(--ink-o);">Player O</span>
+                <select class="versus-select" id="xo-p2-select" aria-label="Choose Player O profile"></select>
+              </label>
+              <p class="versus-note" id="xo-ranked-note">Pick two different profiles for ranked Elo matches.</p>
+            </div>
+          </section>
+
+          <section class="xo-section is-hidden" id="xo-online-panel" aria-label="Online multiplayer room">
+            <div class="online-panel">
+              <div id="xo-online-lobby">
+                <div class="online-actions">
+                  <button type="button" class="btn btn-primary" id="xo-create-room-btn">Create room</button>
+                </div>
+                <div class="online-join-row" style="margin-top:8px;">
+                  <input type="text" class="online-input" id="xo-join-code-input" maxlength="6" placeholder="CODE" autocomplete="off" aria-label="Room code" />
+                  <button type="button" class="btn btn-secondary" id="xo-join-room-btn">Join</button>
+                </div>
+              </div>
+              <div id="xo-online-active" class="is-hidden">
+                <div class="online-code-row">
+                  <div class="online-code-meta">
+                    <span class="online-code-label">Room code</span>
+                    <span class="online-code-value" id="xo-room-code-display">------</span>
+                  </div>
+                  <button type="button" class="btn btn-secondary" id="xo-copy-code-btn">Copy</button>
+                </div>
+                <div class="online-actions" style="margin-top:8px;">
+                  <button type="button" class="btn btn-secondary" id="xo-leave-room-btn">Leave room</button>
+                </div>
+              </div>
+              <p class="online-status" id="xo-online-status">Create a room or enter a friend's 6-character code to play online.</p>
+            </div>
           </section>
 
           <section class="xo-section" aria-labelledby="score-heading">
@@ -233,6 +285,67 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
   const scoreDrawVal = container.querySelector('#xo-score-draw');
   const scoreOVal = container.querySelector('#xo-score-o');
   const streakBadge = container.querySelector('#xo-streak-badge');
+  const p1Select = container.querySelector('#xo-p1-select');
+  const p2Select = container.querySelector('#xo-p2-select');
+  const rankedNote = container.querySelector('#xo-ranked-note');
+  const onlinePanel = container.querySelector('#xo-online-panel');
+  const onlineLobby = container.querySelector('#xo-online-lobby');
+  const onlineActive = container.querySelector('#xo-online-active');
+  const createRoomBtn = container.querySelector('#xo-create-room-btn');
+  const joinCodeInput = container.querySelector('#xo-join-code-input');
+  const joinRoomBtn = container.querySelector('#xo-join-room-btn');
+  const roomCodeDisplay = container.querySelector('#xo-room-code-display');
+  const copyCodeBtn = container.querySelector('#xo-copy-code-btn');
+  const leaveRoomBtn = container.querySelector('#xo-leave-room-btn');
+  const onlineStatusEl = container.querySelector('#xo-online-status');
+
+  let p1Id = profiles ? profiles.getActiveId() : '';
+  let p2Id = '';
+  if (profiles) {
+    const all = profiles.list();
+    const other = all.find((p) => p.id !== p1Id);
+    p2Id = other ? other.id : p1Id;
+  }
+
+  function syncVersusPickers() {
+    if (!profiles || !p1Select || !p2Select) return;
+    const all = profiles.list();
+    if (!all.some((p) => p.id === p1Id)) p1Id = all[0]?.id || '';
+    if (!all.some((p) => p.id === p2Id)) {
+      const other = all.find((p) => p.id !== p1Id);
+      p2Id = other ? other.id : p1Id;
+    }
+    const optsHtml = (selectedId) =>
+      all
+        .map(
+          (p) =>
+            `<option value="${p.id}"${p.id === selectedId ? ' selected' : ''}>${p.name} (${p.rating})</option>`
+        )
+        .join('');
+    p1Select.innerHTML = optsHtml(p1Id);
+    p2Select.innerHTML = optsHtml(p2Id);
+    if (rankedNote) {
+      rankedNote.textContent =
+        all.length < 2
+          ? 'Register a second player in Players to unlock ranked Elo matches.'
+          : p1Id === p2Id
+          ? 'Pick two different profiles for ranked Elo matches.'
+          : 'Ranked match: Elo updates automatically when a round ends.';
+    }
+  }
+
+  if (p1Select) {
+    p1Select.addEventListener('change', () => {
+      p1Id = p1Select.value;
+      updateControlsUI();
+    });
+  }
+  if (p2Select) {
+    p2Select.addEventListener('change', () => {
+      p2Id = p2Select.value;
+      updateControlsUI();
+    });
+  }
 
   const cells = [];
   for (let i = 0; i < 9; i++) {
@@ -260,18 +373,49 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
     if (prefs.mode === 'ai') {
       aiPanel.classList.remove('is-hidden');
       humanNote.classList.add('is-hidden');
+      if (onlinePanel) onlinePanel.classList.add('is-hidden');
+      swapBtn.classList.remove('is-hidden');
       const level = getLevelMeta(prefs.level);
-      modePill.textContent = `AI · ${level.label}`;
+      modePill.textContent = `${level.label} AI`;
+      const playerName = profiles ? profiles.getActive().name : 'You';
       swapBtn.textContent = prefs.humanSymbol === 'X' ? 'Play as O' : 'Play as X';
-      scoreXLabel.textContent = prefs.humanSymbol === 'X' ? 'You (X)' : 'AI (X)';
-      scoreOLabel.textContent = prefs.humanSymbol === 'O' ? 'You (O)' : 'AI (O)';
+      scoreXLabel.textContent = prefs.humanSymbol === 'X' ? `${playerName} (X)` : 'AI (X)';
+      scoreOLabel.textContent = prefs.humanSymbol === 'O' ? `${playerName} (O)` : 'AI (O)';
+    } else if (prefs.mode === 'online') {
+      aiPanel.classList.add('is-hidden');
+      humanNote.classList.add('is-hidden');
+      if (onlinePanel) onlinePanel.classList.remove('is-hidden');
+      swapBtn.classList.add('is-hidden');
+      if (onlineLobby) onlineLobby.classList.toggle('is-hidden', Boolean(onlineRoom));
+      if (onlineActive) onlineActive.classList.toggle('is-hidden', !onlineRoom);
+      if (roomCodeDisplay) roomCodeDisplay.textContent = onlineRoom ? onlineRoom.code : '------';
+      if (createRoomBtn) createRoomBtn.disabled = onlineBusy;
+      if (joinRoomBtn) joinRoomBtn.disabled = onlineBusy;
+      if (onlineStatusEl) {
+        onlineStatusEl.textContent =
+          onlineStatusText || "Create a room or enter a friend's 6-character code to play online.";
+        onlineStatusEl.className = 'online-status';
+        if (onlineStatusKind === 'connected') onlineStatusEl.classList.add('is-connected');
+        else if (onlineStatusKind === 'error') onlineStatusEl.classList.add('is-error');
+      }
+      const myName = profiles ? profiles.getActive().name : 'You';
+      const peerName = onlinePeer?.name || 'Opponent';
+      modePill.textContent = onlineRoom ? `Room ${onlineRoom.code}` : 'Online room';
+      scoreXLabel.textContent = onlineSymbol === 'X' ? `${myName} (X)` : `${peerName} (X)`;
+      scoreOLabel.textContent = onlineSymbol === 'O' ? `${myName} (O)` : `${peerName} (O)`;
     } else {
       aiPanel.classList.add('is-hidden');
       humanNote.classList.remove('is-hidden');
-      modePill.textContent = 'vs. Human';
+      if (onlinePanel) onlinePanel.classList.add('is-hidden');
+      swapBtn.classList.remove('is-hidden');
+      syncVersusPickers();
+      const isRanked = Boolean(profiles && p1Id && p2Id && p1Id !== p2Id);
+      modePill.textContent = isRanked ? 'Ranked 2-player' : 'Local 2-player';
       swapBtn.textContent = 'Swap first';
-      scoreXLabel.textContent = 'Player X';
-      scoreOLabel.textContent = 'Player O';
+      const p1 = profiles ? profiles.getById(p1Id) : null;
+      const p2 = profiles ? profiles.getById(p2Id) : null;
+      scoreXLabel.textContent = p1 ? `${p1.name} (X)` : 'Player X';
+      scoreOLabel.textContent = p2 ? `${p2.name} (O)` : 'Player O';
     }
   }
 
@@ -300,6 +444,11 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
           result.winner === prefs.humanSymbol
             ? `You win against ${level.label}.`
             : `${level.label} AI wins (${result.winner}).`;
+      } else if (prefs.mode === 'online') {
+        statusLabel.textContent =
+          result.winner === onlineSymbol
+            ? `You win (${result.winner}).`
+            : `${onlinePeer?.name || 'Opponent'} wins (${result.winner}).`;
       } else {
         statusLabel.textContent = `Player ${result.winner} wins.`;
       }
@@ -317,9 +466,20 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
     newGameBtn.textContent = 'New round';
     statusDot.classList.add(currentTurn === 'X' ? 'turn-x' : 'turn-o');
 
-    if (aiThinking) {
+    if (prefs.mode === 'online') {
+      if (!onlineRoom) {
+        statusLabel.textContent = 'Create or join a room to start.';
+      } else if (!onlinePeer) {
+        statusLabel.textContent = `Waiting for opponent (${onlineRoom.code})...`;
+      } else {
+        statusLabel.textContent =
+          currentTurn === onlineSymbol
+            ? `Your turn (${onlineSymbol})`
+            : `${onlinePeer.name}'s turn (${currentTurn})`;
+      }
+    } else if (aiThinking) {
       statusDot.classList.add('is-thinking');
-      statusLabel.textContent = `${getLevelMeta(prefs.level).label} AI is thinking…`;
+      statusLabel.textContent = `${getLevelMeta(prefs.level).label} AI is thinking...`;
     } else if (prefs.mode === 'ai') {
       statusLabel.textContent =
         currentTurn === prefs.humanSymbol
@@ -346,7 +506,9 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
     updateStatusUI();
 
     const winSet = result.line ? new Set(result.line) : null;
-    const lockAll = result.status !== 'playing' || isAiTurn() || aiThinking;
+    const onlineBlocked =
+      prefs.mode === 'online' && (!onlineRoom || !onlinePeer || currentTurn !== onlineSymbol);
+    const lockAll = result.status !== 'playing' || isAiTurn() || aiThinking || onlineBlocked;
 
     for (let i = 0; i < 9; i++) {
       const btn = cells[i];
@@ -388,17 +550,35 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
       if (prefs.mode === 'ai') {
         if (result.winner === prefs.humanSymbol) {
           bucket.streak += 1;
+          if (profiles) profiles.recordResult(profiles.getActiveId(), 'x-and-o', 'win');
           sound.playWin();
         } else {
           bucket.streak = 0;
+          if (profiles) profiles.recordResult(profiles.getActiveId(), 'x-and-o', 'loss');
+          sound.playLose();
+        }
+      } else if (prefs.mode === 'online') {
+        if (result.winner === onlineSymbol) {
+          if (profiles) profiles.recordResult(profiles.getActiveId(), 'x-and-o', 'win');
+          sound.playWin();
+        } else {
+          if (profiles) profiles.recordResult(profiles.getActiveId(), 'x-and-o', 'loss');
           sound.playLose();
         }
       } else {
+        if (profiles && p1Id && p2Id && p1Id !== p2Id) {
+          profiles.recordMatch(p1Id, p2Id, 'x-and-o', result.winner === 'X' ? 'a' : 'b');
+        }
         sound.playWin();
       }
     } else if (result.status === 'draw') {
       bucket.draw += 1;
-      if (prefs.mode === 'ai') bucket.streak = 0;
+      if (prefs.mode === 'ai' || prefs.mode === 'online') {
+        bucket.streak = 0;
+        if (profiles) profiles.recordResult(profiles.getActiveId(), 'x-and-o', 'draw');
+      } else if (profiles && p1Id && p2Id && p1Id !== p2Id) {
+        profiles.recordMatch(p1Id, p2Id, 'x-and-o', 'draw');
+      }
       sound.playDraw();
     }
     saveStats();
@@ -426,12 +606,16 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
     }, delay);
   }
 
-  function commitMove(index, player) {
+  function commitMove(index, player, isRemote = false) {
     if (board[index] !== null || result.status !== 'playing') return;
     board = applyMove(board, index, player);
     lastMoveIndex = index;
     result = evaluateBoard(board);
     sound.playPlace(player);
+
+    if (prefs.mode === 'online' && !isRemote && onlineRoom && multiplayer) {
+      multiplayer.sendMove({ index, player }).catch(() => {});
+    }
 
     if (result.status !== 'playing') {
       recordOutcome();
@@ -447,7 +631,7 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
     }
   }
 
-  function startNewRound(starterOverride = null) {
+  function startNewRound(starterOverride = null, isRemote = false) {
     cancelAiTimer();
     board = createEmptyBoard();
     lastMoveIndex = null;
@@ -460,6 +644,10 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
       btn.innerHTML = '';
     });
 
+    if (prefs.mode === 'online' && !isRemote && onlineRoom && multiplayer) {
+      multiplayer.sendRematch({ starter: currentTurn }).catch(() => {});
+    }
+
     renderFull();
 
     if (isAiTurn()) {
@@ -467,9 +655,131 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
     }
   }
 
+  function getOnlineProfile() {
+    const active = profiles ? profiles.getActive() : null;
+    return {
+      id: active?.id || null,
+      name: active?.name || 'Player',
+      rating: active?.rating || 1000,
+    };
+  }
+
+  function makeOnlineHandlers(mySymbol) {
+    return {
+      onPeerJoin: (payload) => {
+        onlinePeer = { name: payload?.name || 'Opponent', rating: payload?.rating || 1000 };
+        onlineStatusText = `Connected to ${onlinePeer.name}. You play as ${mySymbol}.`;
+        onlineStatusKind = 'connected';
+        if (mySymbol === 'X' && multiplayer) {
+          const me = getOnlineProfile();
+          multiplayer.sendSync({ name: me.name, rating: me.rating, starter: currentTurn }).catch(() => {});
+        }
+        startNewRound('X', true);
+      },
+      onSync: (payload) => {
+        if (payload?.name) {
+          onlinePeer = { name: payload.name, rating: payload.rating || 1000 };
+          onlineStatusText = `Connected to ${onlinePeer.name}. You play as ${mySymbol}.`;
+          onlineStatusKind = 'connected';
+          renderFull();
+        }
+      },
+      onMove: (payload) => {
+        if (typeof payload?.index !== 'number') return;
+        if (payload.player !== currentTurn) return;
+        commitMove(payload.index, payload.player, true);
+      },
+      onRematch: (payload) => {
+        startNewRound(payload?.starter || 'X', true);
+      },
+      onPeerLeave: () => {
+        onlinePeer = null;
+        onlineStatusText = 'Opponent left the room. Waiting for someone to join.';
+        onlineStatusKind = '';
+        renderFull();
+      },
+    };
+  }
+
+  async function handleCreateRoom() {
+    if (!multiplayer || onlineBusy) return;
+    onlineBusy = true;
+    onlineStatusText = 'Creating room...';
+    onlineStatusKind = '';
+    renderFull();
+    try {
+      onlineSymbol = 'X';
+      onlinePeer = null;
+      onlineRoom = await multiplayer.createRoom('x-and-o', getOnlineProfile(), makeOnlineHandlers('X'));
+      onlineStatusText = `Share code ${onlineRoom.code} with a friend. You play as X.`;
+      onlineStatusKind = '';
+      startNewRound('X', true);
+    } catch (err) {
+      onlineRoom = null;
+      onlineStatusText = err?.message || 'Could not create room.';
+      onlineStatusKind = 'error';
+    } finally {
+      onlineBusy = false;
+      renderFull();
+    }
+  }
+
+  async function handleJoinRoom() {
+    if (!multiplayer || onlineBusy || !joinCodeInput) return;
+    const code = joinCodeInput.value.trim().toUpperCase();
+    if (code.length < 4) {
+      onlineStatusText = 'Enter a 6-character room code.';
+      onlineStatusKind = 'error';
+      renderFull();
+      return;
+    }
+    onlineBusy = true;
+    onlineStatusText = `Joining room ${code}...`;
+    onlineStatusKind = '';
+    renderFull();
+    try {
+      onlineSymbol = 'O';
+      onlinePeer = null;
+      onlineRoom = await multiplayer.joinRoom('x-and-o', code, getOnlineProfile(), makeOnlineHandlers('O'));
+      onlineStatusText = `Joined room ${onlineRoom.code}. Waiting for host...`;
+      onlineStatusKind = '';
+      startNewRound('X', true);
+    } catch (err) {
+      onlineRoom = null;
+      onlineStatusText = err?.message || 'Could not join room.';
+      onlineStatusKind = 'error';
+    } finally {
+      onlineBusy = false;
+      renderFull();
+    }
+  }
+
+  async function handleLeaveRoom() {
+    if (multiplayer) await multiplayer.leaveRoom();
+    onlineRoom = null;
+    onlinePeer = null;
+    onlineStatusText = "Create a room or enter a friend's 6-character code to play online.";
+    onlineStatusKind = '';
+    renderFull();
+  }
+
+  async function handleCopyCode() {
+    if (!onlineRoom || !copyCodeBtn) return;
+    try {
+      await navigator.clipboard.writeText(onlineRoom.code);
+      copyCodeBtn.textContent = 'Copied';
+      window.setTimeout(() => {
+        if (copyCodeBtn) copyCodeBtn.textContent = 'Copy';
+      }, 1500);
+    } catch {
+      // Ignore clipboard errors
+    }
+  }
+
   const onCellClick = (e) => {
     const idx = Number(e.currentTarget.dataset.index);
     if (result.status !== 'playing' || isAiTurn() || aiThinking || board[idx] !== null) return;
+    if (prefs.mode === 'online' && (!onlineRoom || !onlinePeer || currentTurn !== onlineSymbol)) return;
     commitMove(idx, currentTurn);
   };
 
@@ -492,9 +802,14 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
     const nextMode = e.currentTarget.dataset.mode;
     if (nextMode === prefs.mode) return;
     sound.playTick();
+    if (prefs.mode === 'online' && nextMode !== 'online' && onlineRoom && multiplayer) {
+      multiplayer.leaveRoom().catch(() => {});
+      onlineRoom = null;
+      onlinePeer = null;
+    }
     prefs.mode = nextMode;
     savePrefs();
-    startNewRound('X');
+    startNewRound('X', true);
   };
 
   const onLevelClick = (e) => {
@@ -557,7 +872,16 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
   symbolBtns.forEach((btn) => btn.addEventListener('click', onSymbolClick));
   newGameBtn.addEventListener('click', onNewGameClick);
   swapBtn.addEventListener('click', onSwapClick);
+  const onJoinKeyDown = (e) => {
+    if (e.key === 'Enter') handleJoinRoom();
+  };
+
   resetStatsBtn.addEventListener('click', onResetStatsClick);
+  if (createRoomBtn) createRoomBtn.addEventListener('click', handleCreateRoom);
+  if (joinRoomBtn) joinRoomBtn.addEventListener('click', handleJoinRoom);
+  if (joinCodeInput) joinCodeInput.addEventListener('keydown', onJoinKeyDown);
+  if (copyCodeBtn) copyCodeBtn.addEventListener('click', handleCopyCode);
+  if (leaveRoomBtn) leaveRoomBtn.addEventListener('click', handleLeaveRoom);
   window.addEventListener('keydown', onWindowKeyDown);
 
   renderFull();
@@ -567,6 +891,12 @@ export default function mountXAndO(container, { storage, sound, navigateHome }) 
 
   return () => {
     cancelAiTimer();
+    if (onlineRoom && multiplayer) multiplayer.leaveRoom().catch(() => {});
+    if (createRoomBtn) createRoomBtn.removeEventListener('click', handleCreateRoom);
+    if (joinRoomBtn) joinRoomBtn.removeEventListener('click', handleJoinRoom);
+    if (joinCodeInput) joinCodeInput.removeEventListener('keydown', onJoinKeyDown);
+    if (copyCodeBtn) copyCodeBtn.removeEventListener('click', handleCopyCode);
+    if (leaveRoomBtn) leaveRoomBtn.removeEventListener('click', handleLeaveRoom);
     cells.forEach((btn) => btn.removeEventListener('click', onCellClick));
     boardEl.removeEventListener('keydown', onBoardKeyDown);
     modeBtns.forEach((btn) => btn.removeEventListener('click', onModeClick));

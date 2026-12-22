@@ -7,10 +7,10 @@ An extensible, zero-build browser game hub designed to host your growing collect
 ### X and O (Tic-Tac-Toe)
 - **Human vs. Human**: Local 2-player pass-and-play with alternating starter option.
 - **Human vs. AI** with 4 distinct difficulty levels:
-  - **Beginner** — relaxed and forgiving (mostly random moves).
-  - **Amateur** — spots most direct wins/blocks, but misses forks and traps.
-  - **Professional** — strong tactical play that always takes wins/blocks threats and plays minimax most turns.
-  - **World-class** — mathematically unbeatable Minimax with Alpha-Beta pruning and varied tie-breaking.
+  - **Beginner**: relaxed and forgiving (mostly random moves).
+  - **Amateur**: spots most direct wins/blocks, but misses forks and traps.
+  - **Professional**: strong tactical play that always takes wins/blocks threats and plays minimax most turns.
+  - **World-class**: mathematically unbeatable Minimax with Alpha-Beta pruning and varied tie-breaking.
 - Choose `X` or `O`, persistent per-mode scoreboards & win streaks, animated SVG marks, winning beam overlay, synthesized Web Audio sound effects (toggleable), and keyboard shortcuts (Arrow keys + Enter, `R` for rematch, `Esc` for hub).
 
 ## Running Locally
@@ -58,4 +58,4 @@ node --test tests/x-and-o.test.mjs
      load: () => import('./my-game/index.js'),
    }
    ```
-3. Reload the app — PlayDeck automatically displays your game card and routes it to `#/play/my-game`.
+3. Reload the app. PlayDeck automatically displays your game card and routes it to `#/play/my-game`.

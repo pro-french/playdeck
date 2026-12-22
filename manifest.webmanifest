@@ -1,0 +1,19 @@
+{
+  "name": "PlayDeck",
+  "short_name": "PlayDeck",
+  "description": "A quiet collection of classic and arcade browser games: X and O, Draughts, Buggy Dash, and Word Search Explorer.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4F1EA",
+  "theme_color": "#1B1917",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

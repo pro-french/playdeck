@@ -1,25 +1,40 @@
 import { FUTURE_SLOTS, GAMES } from '../games/registry.js';
 
-export function renderHub(container, { openGuide, storage }) {
+export function renderHub(container, { openGuide, storage, profiles }) {
   let activeFilter = 'all';
 
-  const stats = storage.get('x-and-o:stats', null);
-  const totalMatches = stats
-    ? Object.values(stats).reduce(
-        (sum, bucket) => sum + (bucket.x || 0) + (bucket.o || 0) + (bucket.draw || 0),
-        0
-      )
-    : 0;
+  const xoStats = storage.get('x-and-o:stats', null);
+  const drStats = storage.get('draughts:stats', null);
+  const bdStats = storage.get('buggy-dash:stats', null);
+  const wsProgress = storage.get('word-search:progress', null);
+  const sumStats = (stats, keys) =>
+    stats
+      ? Object.values(stats).reduce(
+          (sum, bucket) => sum + keys.reduce((s, k) => s + (bucket[k] || 0), 0),
+          0
+        )
+      : 0;
+  const totalMatches =
+    sumStats(xoStats, ['x', 'o', 'draw']) +
+    sumStats(drStats, ['r', 'b', 'draw']) +
+    (bdStats && typeof bdStats.races === 'number' ? bdStats.races : 0) +
+    (wsProgress && typeof wsProgress.completed === 'number' ? wsProgress.completed : 0);
+
+  const formatMeta = () => {
+    const active = profiles ? profiles.getActive() : null;
+    const matchText = totalMatches === 1 ? '1 match played' : `${totalMatches} matches played`;
+    return active ? `${active.name}, ${matchText}` : matchText;
+  };
 
   container.innerHTML = `
     <section class="hub-header" aria-labelledby="hub-title">
       <div>
         <h1 class="hub-title" id="hub-title">Small games, played well.</h1>
         <p class="hub-lead">
-          A shelf for the browser games you make. X and O is ready today; the next three slots are waiting.
+          Classic board and strategy games, played cleanly in the browser: solo against AI or side by side.
         </p>
       </div>
-      <p class="hub-meta">${totalMatches === 1 ? '1 match played' : `${totalMatches} matches played`}</p>
+      <p class="hub-meta">${formatMeta()}</p>
     </section>
 
     <section aria-label="Game library">
@@ -34,11 +49,67 @@ export function renderHub(container, { openGuide, storage }) {
 
       <div id="games-container"></div>
     </section>
+
+    <section class="rankings-section" aria-labelledby="rankings-title">
+      <div class="rankings-header">
+        <h2 class="rankings-title" id="rankings-title">Rankings</h2>
+        <p class="rankings-note">Head-to-head Elo rating (starts at 1000)</p>
+      </div>
+      <div id="rankings-container"></div>
+    </section>
   `;
 
   const gamesContainer = container.querySelector('#games-container');
+  const rankingsContainer = container.querySelector('#rankings-container');
   const countEl = container.querySelector('#hub-count');
+  const metaEl = container.querySelector('.hub-meta');
   const filterBtns = Array.from(container.querySelectorAll('.filter-btn'));
+
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderRankings() {
+    if (!rankingsContainer || !profiles) return;
+    const rows = profiles.getLeaderboard();
+    rankingsContainer.innerHTML = `
+      <table class="rankings-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Player</th>
+            <th class="rankings-num">Elo</th>
+            <th class="rankings-num">Record</th>
+            <th class="rankings-num">Win rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows
+            .map(
+              (r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>
+                <span class="ranking-player">
+                  <span class="ranking-swatch" style="background:${r.accent};" aria-hidden="true"></span>
+                  <span>${escapeHtml(r.name)}</span>
+                </span>
+              </td>
+              <td class="rankings-num ranking-rating">${r.rating}</td>
+              <td class="rankings-num">${r.wins}W ${r.losses}L ${r.draws}D</td>
+              <td class="rankings-num">${r.winRate}%</td>
+            </tr>
+          `
+            )
+            .join('')}
+        </tbody>
+      </table>
+    `;
+  }
 
   function renderCards() {
     const showGames = activeFilter === 'all' || activeFilter === 'playable';
@@ -61,7 +132,7 @@ export function renderHub(container, { openGuide, storage }) {
               <p class="game-card-tagline">${game.tagline}</p>
               <p class="game-card-modes">${game.modesSummary}</p>
               <div class="game-card-footer">
-                <a href="#/play/${game.id}" class="btn btn-primary">Play X and O</a>
+                <a href="#/play/${game.id}" class="btn btn-primary">Play ${game.title}</a>
               </div>
             </div>
           </article>
@@ -108,9 +179,18 @@ export function renderHub(container, { openGuide, storage }) {
   filterBtns.forEach((btn) => btn.addEventListener('click', onFilterClick));
   gamesContainer.addEventListener('click', onContainerClick);
 
+  const unsubscribeProfiles = profiles
+    ? profiles.subscribe(() => {
+        if (metaEl) metaEl.textContent = formatMeta();
+        renderRankings();
+      })
+    : () => {};
+
   renderCards();
+  renderRankings();
 
   return () => {
+    unsubscribeProfiles();
     filterBtns.forEach((btn) => btn.removeEventListener('click', onFilterClick));
     gamesContainer.removeEventListener('click', onContainerClick);
   };

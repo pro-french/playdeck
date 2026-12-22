@@ -3,14 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="PlayDeck — a quiet home for small browser games, starting with X and O (vs. Human and four AI levels)." />
+  <meta name="theme-color" content="#1B1917" />
+  <meta name="description" content="PlayDeck: a quiet app for small browser games, including X and O, Draughts, Buggy Dash, and Word Search Explorer." />
   <title>PlayDeck</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="stylesheet" href="./styles/theme.css" />
   <link rel="stylesheet" href="./styles/hub.css" />
   <link rel="stylesheet" href="./styles/games/x-and-o.css" />
+  <link rel="stylesheet" href="./styles/games/draughts.css" />
+  <link rel="stylesheet" href="./styles/games/buggy-dash.css" />
+  <link rel="stylesheet" href="./styles/games/word-search.css" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -19,11 +23,11 @@
     <div class="header-inner">
       <a href="#/" class="brand" aria-label="PlayDeck home">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="8" y1="3" x2="8" y2="21" />
-            <line x1="16" y1="3" x2="16" y2="21" />
-            <line x1="3" y1="8" x2="21" y2="8" />
-            <line x1="3" y1="16" x2="21" y2="16" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="14" width="16" height="6" rx="2" />
+            <line x1="12" y1="14" x2="12" y2="8.5" />
+            <circle cx="12" cy="5.5" r="2.75" fill="currentColor" />
+            <line x1="7.5" y1="17" x2="9.5" y2="17" />
           </svg>
         </span>
         <span class="brand-name">PlayDeck</span>
@@ -31,8 +35,8 @@
 
       <nav class="header-actions" aria-label="Primary navigation">
         <a href="#/" class="nav-link" id="nav-hub-btn">Library</a>
-        <button type="button" class="nav-link" id="open-guide-btn" aria-haspopup="dialog" aria-controls="guide-dialog">
-          Add a game
+        <button type="button" class="nav-link" id="open-players-btn" aria-haspopup="dialog" aria-controls="players-dialog">
+          Players
         </button>
         <button type="button" class="sound-btn" id="sound-toggle-btn" aria-pressed="true" aria-label="Mute sound effects" title="Toggle sound effects">
           <span class="sound-label-on">Sound on</span>
@@ -49,7 +53,12 @@
   <footer class="site-footer" role="contentinfo">
     <div class="footer-inner">
       <p>PlayDeck</p>
-      <p class="footer-hint">Games registered in <code>src/games/registry.js</code></p>
+      <div class="footer-actions">
+        <button type="button" class="link-btn is-hidden" id="install-app-btn">Install app</button>
+        <button type="button" class="link-btn" id="open-guide-btn" aria-haspopup="dialog" aria-controls="guide-dialog">
+          Add a game
+        </button>
+      </div>
     </div>
   </footer>
 
@@ -66,7 +75,7 @@
         <ol class="guide-steps">
           <li>Create <code>src/games/&lt;slug&gt;/index.js</code> with a default <code>mount(container, ctx)</code> export. Return a cleanup function if you attach listeners or timers.</li>
           <li>Add an entry in <code>src/games/registry.js</code> with <code>status: 'playable'</code> and a dynamic <code>load</code> import.</li>
-          <li>Reload the page — the game shows up on the library shelf at <code>#/play/&lt;slug&gt;</code>.</li>
+          <li>Reload the page. The game shows up on the library shelf at <code>#/play/&lt;slug&gt;</code>.</li>
         </ol>
 
         <pre class="code-block"><code>// src/games/registry.js
@@ -82,6 +91,47 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-primary" id="done-guide-btn">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="players-dialog" class="modal-dialog" aria-labelledby="players-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="players-title">Players</h2>
+        <button type="button" class="close-btn" id="close-players-btn" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Register local profiles with your name and email to save wins, losses, draws, and streaks on this device.</p>
+
+        <form id="players-create-form" class="players-form-stack" novalidate>
+          <input
+            type="text"
+            id="players-name-input"
+            class="players-input"
+            placeholder="Player name"
+            maxlength="24"
+            autocomplete="name"
+            aria-label="Player name"
+          />
+          <input
+            type="email"
+            id="players-email-input"
+            class="players-input"
+            placeholder="Email address (optional)"
+            maxlength="80"
+            autocomplete="email"
+            aria-label="Email address"
+          />
+          <p id="players-error" class="players-error is-hidden" role="alert"></p>
+          <button type="submit" class="btn btn-primary">Register / Sign in</button>
+        </form>
+
+        <div id="players-list" class="players-list" role="list"></div>
+        <p class="players-note">Profiles are saved locally on this device. Connect Firebase Auth or Supabase Auth for verified email login and cloud sync across devices.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="done-players-btn">Done</button>
       </div>
     </div>
   </dialog>
