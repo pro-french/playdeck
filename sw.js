@@ -35,6 +35,9 @@ const APP_SHELL = [
   './src/games/three-bombs/engine.js',
   './src/games/three-bombs/index.js',
   './styles/games/three-bombs.css',
+  './src/games/run-dino-run/engine.js',
+  './src/games/run-dino-run/index.js',
+  './styles/games/run-dino-run.css',
 ];
 
 self.addEventListener('install', (event) => {

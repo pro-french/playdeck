@@ -212,6 +212,26 @@ export const GAMES = [
     `,
     load: () => import('./three-bombs/index.js'),
   },
+  {
+    id: 'run-dino-run',
+    title: 'Run Dino Run',
+    tagline:
+      'Desert endless runner inspired by GDevelop: tap or press Space to jump cacti and duck under swooping birds.',
+    status: 'playable',
+    category: 'Arcade',
+    players: '1 player',
+    modesSummary: 'Jump, duck, speed scaling, best score',
+    artwork: () => `
+      <svg viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Run Dino Run desert runner">
+        <rect x="20" y="20" width="180" height="180" rx="6" fill="#F3E4C8" stroke="#2A2622" stroke-width="3" />
+        <path d="M20 156 H200" stroke="#2A2622" stroke-width="3" />
+        <rect x="52" y="104" width="44" height="52" rx="8" fill="#235D41" stroke="#2A2622" stroke-width="2.5" />
+        <rect x="144" y="122" width="24" height="34" rx="5" fill="#235D41" stroke="#2A2622" stroke-width="2.5" />
+        <text x="110" y="64" fill="#1B1917" font-family="Abadi, system-ui, sans-serif" font-size="22" font-weight="700" text-anchor="middle">RUN DINO RUN</text>
+      </svg>
+    `,
+    load: () => import('./run-dino-run/index.js'),
+  },
 ];
 
 /**

@@ -1,0 +1,91 @@
+/* Run Dino Run: Desert Endless Runner */
+.dino-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dino-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.dino-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.dino-heading h1 {
+  font-size: clamp(1.7rem, 3.2vw, 2.3rem);
+}
+
+.dino-mode-pill {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: var(--paper-elevated);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 5px 12px;
+}
+
+.dino-stage-wrap {
+  position: relative;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #F3E4C8;
+}
+
+.dino-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+
+.dino-hud {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.dino-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(244, 241, 234, 0.82);
+  text-align: center;
+  padding: 20px;
+}
+
+.dino-overlay.is-hidden {
+  display: none;
+}
+
+.dino-overlay h2 {
+  font-size: 1.8rem;
+}
+
+.dino-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
