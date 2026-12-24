@@ -32,6 +32,9 @@ const APP_SHELL = [
   './src/games/word-search/packs.js',
   './src/games/word-search/engine.js',
   './src/games/word-search/index.js',
+  './src/games/three-bombs/engine.js',
+  './src/games/three-bombs/index.js',
+  './styles/games/three-bombs.css',
 ];
 
 self.addEventListener('install', (event) => {

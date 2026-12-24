@@ -1,0 +1,225 @@
+/* 3 Bombs 3 Lives: Paper-and-Ink Challenge Tray */
+.tb-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.tb-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.tb-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.tb-heading h1 {
+  font-size: clamp(1.7rem, 3.2vw, 2.3rem);
+}
+
+.tb-mode-pill {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: var(--paper-elevated);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 5px 12px;
+}
+
+.tb-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.85fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.tb-arena {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tb-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tb-status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tb-meta-note {
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+.tb-lives-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.tb-life-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--paper-elevated);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+}
+
+.tb-life-card.is-turn {
+  border-color: var(--ink);
+}
+
+.tb-life-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.tb-hearts {
+  display: inline-flex;
+  gap: 4px;
+  font-size: 1rem;
+}
+
+.tb-heart {
+  color: var(--rule);
+}
+
+.tb-heart.is-alive {
+  color: var(--ink-x);
+}
+
+.tb-safe-count {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-tray {
+  background: var(--paper-elevated);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 20px;
+}
+
+.tb-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tb-item {
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: 1.5px solid var(--rule);
+  background: var(--paper-sunk);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.tb-item:hover:not(:disabled) {
+  border-color: var(--ink);
+  transform: translateY(-2px);
+}
+
+.tb-item:disabled {
+  cursor: default;
+}
+
+.tb-item.is-revealed.is-safe {
+  background: var(--ink-win-wash);
+  border-color: var(--ink-win);
+  color: var(--ink-win);
+}
+
+.tb-item.is-revealed.is-bomb {
+  background: var(--ink-x-wash);
+  border-color: var(--ink-x);
+  color: var(--ink-x);
+}
+
+.tb-item.is-flash {
+  animation: tb-pop 0.35s ease;
+}
+
+@keyframes tb-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+.tb-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tb-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tb-section {
+  background: var(--paper-elevated);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tb-setup-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tb-setup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 820px) {
+  .tb-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .tb-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
