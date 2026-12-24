@@ -558,11 +558,41 @@ export function createBuggy3DRenderer(canvas) {
       [-0.98, 0.40, -0.92, 0.48, 0.82],
       [0.98, 0.40, -0.92, 0.48, 0.82],
     ];
-    for (const [wx, wy, wz, thick, diam] of wheelPositions) {
-      place(unitCyl, wx, wy, wz, 0, Math.PI / 2, diam, thick, diam, tire, { spec: 0.08, outline: 0.028 });
-      const rimX = wx > 0 ? wx + thick * 0.48 : wx - thick * 0.48;
-      place(unitCyl, rimX, wy, wz, 0, Math.PI / 2, diam * 0.52, 0.08, diam * 0.52, rim, { spec: 0.55 });
+    const spin = (opts.spin || 0);
+    const frontSteer = steer * 0.42;
+    for (let i = 0; i < wheelPositions.length; i += 1) {
+      const [wx, wy, wz, thick, diam] = wheelPositions[i];
+      const isFront = wz < 0;
+      const yaw = isFront ? frontSteer : 0;
+      const cY = Math.cos(yaw);
+      const sY = Math.sin(yaw);
+      const drawWheelPart = (mesh, lx, ly, lz, sx, sy, sz, col, mOpts) => {
+        const rx = lx * cY + lz * sY;
+        const rz = -lx * sY + lz * cY;
+        const worldX = x + (rx * c + rz * sn) * s;
+        const worldZ = z + (-rx * sn + rz * c) * s;
+        drawMesh(
+          mesh,
+          worldX,
+          y + (ly + bounce) * s,
+          worldZ,
+          spin,
+          heading + yaw,
+          roll + Math.PI / 2,
+          sx * s,
+          sy * s,
+          sz * s,
+          col,
+          mOpts
+        );
+      };
+      drawWheelPart(unitCyl, wx, wy, wz, diam, thick, diam, tire, { spec: 0.08, outline: 0.028 });
+      const rimOffset = wx > 0 ? thick * 0.48 : -thick * 0.48;
+      drawWheelPart(unitCyl, wx + rimOffset, wy, wz, diam * 0.52, 0.08, diam * 0.52, rim, { spec: 0.55 });
     }
+    // Steering wheel & driver helmet in open cockpit
+    place(unitCyl, 0, 1.05, -0.18, 0.45, 0, 0.54, 0.08, 0.54, dark, { spec: 0.35 });
+    place(unitSphere, 0, 1.32, 0.14, 0, 0, 0.62, 0.62, 0.64, stripeCol, { spec: 0.65, outline: 0.025 });
 
     // Main sculpted car body (glossy painted shell with crisp cartoon outline)
     place(carBody, 0, 0, 0, 0, 0, 1, 1, 1, bodyCol, { spec: 0.55, outline: 0.038 });
@@ -648,6 +678,17 @@ export function createBuggy3DRenderer(canvas) {
       drawMesh(unitBox, x, y + 0.95 + bob, z, 0, spin, 0.12, 1.24, 0.24, 1.24, [0.78, 0.24, 0.17], { spec: 0.25 });
     } else if (type === 'coconut') {
       drawMesh(unitSphere, x, y + 0.48, z, timeSec * 6, timeSec * 8, 0, 0.88, 0.88, 0.88, [0.36, 0.23, 0.16], { outline: 0.028 });
+    } else if (type === 'barrier') {
+      for (let k = -1; k <= 1; k += 1) {
+        const bx = x + Math.cos(heading) * (k * 0.92);
+        const bz = z + Math.sin(heading) * (k * 0.92);
+        const col = k === 0 ? [0.78, 0.24, 0.17] : [0.14, 0.14, 0.15];
+        drawMesh(unitCyl, bx, y + 0.42, bz, 0, heading, 0, 0.88, 0.84, 0.88, col, { spec: 0.2, outline: 0.025 });
+      }
+    } else if (type === 'flag') {
+      const wave = Math.sin(timeSec * 6.5 + z * 0.4) * 0.22;
+      drawMesh(unitCyl, x, y + 2.3, z, 0, heading, 0, 0.18, 4.6, 0.18, [0.92, 0.90, 0.86], { spec: 0.3 });
+      drawMesh(unitBox, x + 0.85, y + 4.1 + wave, z, 0, heading, wave * 0.35, 1.65, 0.85, 0.08, [0.78, 0.24, 0.17], { unlit: 1 });
     } else if (type === 'arch') {
       const span = 12.2;
       drawMesh(unitCyl, x - span, y + 3.8, z, 0, heading, 0, 0.85, 7.6, 0.85, [0.16, 0.15, 0.14]);
@@ -794,6 +835,32 @@ export function createBuggy3DRenderer(canvas) {
     const frameByIdx = new Map();
     for (const f of frames) {
       if (!frameByIdx.has(f.idx)) frameByIdx.set(f.idx, f);
+    }
+
+    // Distant mountain ridges along the coast
+    for (let i = 28; i < frames.length - 1; i += 14) {
+      const f = frames[i];
+      const ridgeH = 14 + ((f.idx * 7) % 16);
+      const ridgeW = 28 + ((f.idx * 5) % 14);
+      const lPos = pt(f, -ROAD_HALF - 44, -1.2);
+      const rPos = pt(f, ROAD_HALF + 44, -1.2);
+      drawMesh(unitCone, lPos[0], lPos[1] + ridgeH * 0.45, lPos[2], 0, f.heading, 0, ridgeW, ridgeH, ridgeW * 0.85, [0.28, 0.38, 0.44], { spec: 0.04 });
+      drawMesh(unitCone, rPos[0], rPos[1] + ridgeH * 0.45, rPos[2], 0, f.heading, 0, ridgeW * 1.1, ridgeH * 1.15, ridgeW * 0.9, [0.26, 0.36, 0.43], { spec: 0.04 });
+    }
+
+    // Tire barriers and racing flags along curves and start zone
+    for (let i = 4; i < frames.length - 1; i += 10) {
+      const f = frames[i];
+      if (Math.abs(f.seg.curve) > 0.45 || f.idx < 12) {
+        const lp = pt(f, -ROAD_HALF - 2.1, 0);
+        const rp = pt(f, ROAD_HALF + 2.1, 0);
+        drawProp3D('barrier', lp[0], lp[1], lp[2], f.heading, timeSec);
+        drawProp3D('barrier', rp[0], rp[1], rp[2], f.heading, timeSec);
+      }
+      if (i % 30 === 4) {
+        const fp = pt(f, ROAD_HALF + 4.4, 0);
+        drawProp3D('flag', fp[0], fp[1], fp[2], f.heading, timeSec);
+      }
     }
 
     for (const f of frames) {
