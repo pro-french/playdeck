@@ -191,7 +191,7 @@ export const GAMES = [
   },
   {
     id: 'three-bombs',
-    title: '3 Bombs 3 Lives',
+    title: 'Cracker Bomb',
     tagline:
       'Couples and party challenge from TikTok: pick safe items from the tray, dodge hidden bombs, and outlast three lives.',
     status: 'playable',
@@ -199,7 +199,7 @@ export const GAMES = [
     players: '1–2 players',
     modesSummary: 'Pass & play, Solo, or Online room',
     artwork: () => `
-      <svg viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3 Bombs 3 Lives tray">
+      <svg viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cracker Bomb tray">
         <rect x="24" y="24" width="172" height="172" rx="8" fill="#FBF9F4" stroke="#2A2622" stroke-width="3" />
         <circle cx="72" cy="76" r="20" fill="#E1ECE6" stroke="#235D41" stroke-width="2.5" />
         <circle cx="110" cy="76" r="20" fill="#F7E5E2" stroke="#C63D2B" stroke-width="2.5" />

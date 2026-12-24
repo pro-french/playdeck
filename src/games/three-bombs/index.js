@@ -379,7 +379,7 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
         <div class="tb-topbar">
           <div class="tb-heading">
             <a href="#/" class="back-link">&larr; Library</a>
-            <h1>3 Bombs 3 Lives</h1>
+            <h1>Cracker Bomb</h1>
           </div>
           <span class="tb-mode-pill">${state.config.bombs} bombs left</span>
         </div>
