@@ -107,3 +107,19 @@ test('profile store records competitive Elo matches and ranks leaderboard', () =
   assert.equal(store.getById(alice.id).stats['x-and-o'].draws, 1);
   assert.equal(store.getById(bob.id).stats['x-and-o'].draws, 1);
 });
+
+test('profile store resets weekly ratings and stats when UTC week changes', () => {
+  const mem = createMemoryStorage();
+  const store = createProfileStore(mem);
+  const p1 = store.getActive();
+  const p2 = store.create('Rival');
+  store.recordMatch(p1.id, p2.id, 'x-and-o', 'a');
+  assert.ok(store.getById(p1.id).rating > 1000);
+
+  // Simulate a new UTC week starting
+  mem.set('leaderboard-week-key', '1999-W01');
+  const freshStore = createProfileStore(mem);
+  const resetP1 = freshStore.getById(p1.id);
+  assert.equal(resetP1.rating, 1000);
+  assert.equal(resetP1.stats['x-and-o'].wins, 0);
+});

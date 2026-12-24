@@ -1,5 +1,6 @@
 const PROFILES_KEY = 'profiles';
 const ACTIVE_ID_KEY = 'active-profile-id';
+const LEADERBOARD_WEEK_KEY = 'leaderboard-week-key';
 
 const ACCENTS = ['#C63D2B', '#1E4E8C', '#235D41', '#8F5B1F', '#5A4A6B', '#2A2622'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -58,8 +59,51 @@ function normalizeProfile(raw, index = 0) {
 /**
  * Local player profile manager backed by PlayDeck's shared storage utility.
  */
+
+export function getWeekKey(date = new Date()) {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+export function getNextWeekResetUtc(date = new Date()) {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const day = d.getUTCDay(); // 0=Sun..6=Sat
+  const daysUntilMonday = day === 0 ? 1 : (8 - day);
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + daysUntilMonday));
+}
+
 export function createProfileStore(storage) {
   let listeners = [];
+
+  function ensureWeeklyReset(list) {
+    const currentWeek = getWeekKey();
+    const savedWeek = storage.get(LEADERBOARD_WEEK_KEY, null);
+    if (!savedWeek) {
+      storage.set(LEADERBOARD_WEEK_KEY, currentWeek);
+      return list;
+    }
+    if (savedWeek === currentWeek) {
+      return list;
+    }
+    const resetList = list.map((p) => ({
+      ...p,
+      rating: STARTING_RATING,
+      stats: {
+        'x-and-o': emptyGameStats(),
+        draughts: emptyGameStats(),
+        'buggy-dash': emptyGameStats(),
+        'word-search': emptyGameStats(),
+        'three-bombs': emptyGameStats(),
+      },
+    }));
+    storage.set(PROFILES_KEY, resetList);
+    storage.set(LEADERBOARD_WEEK_KEY, currentWeek);
+    return resetList;
+  }
 
   function loadAll() {
     const raw = storage.get(PROFILES_KEY, null);
@@ -70,9 +114,10 @@ export function createProfileStore(storage) {
       );
       storage.set(PROFILES_KEY, [starter]);
       storage.set(ACTIVE_ID_KEY, starter.id);
+      storage.set(LEADERBOARD_WEEK_KEY, getWeekKey());
       return [starter];
     }
-    return raw.map((p, i) => normalizeProfile(p, i));
+    return ensureWeeklyReset(raw.map((p, i) => normalizeProfile(p, i)));
   }
 
   function saveAll(list) {
@@ -325,6 +370,8 @@ export function createProfileStore(storage) {
 
   return {
     list,
+    getWeekKey,
+    getNextWeekResetUtc,
     getById,
     getByEmail,
     getActiveId,

@@ -62,3 +62,27 @@ create or replace view public.leaderboard as
     end as win_rate
   from public.profiles
   order by rating desc, wins desc, display_name asc;
+
+create or replace view public.weekly_leaderboard as
+  select
+    p.id,
+    p.display_name,
+    p.accent,
+    count(m.id) filter (
+      where (m.player_a = p.id and m.winner = 'a')
+         or (m.player_b = p.id and m.winner = 'b')
+    ) as weekly_wins,
+    count(m.id) filter (
+      where (m.player_a = p.id and m.winner = 'b')
+         or (m.player_b = p.id and m.winner = 'a')
+    ) as weekly_losses,
+    count(m.id) filter (
+      where (m.player_a = p.id or m.player_b = p.id) and m.winner = 'draw'
+    ) as weekly_draws,
+    date_trunc('week', now() at time zone 'utc') as week_start_utc
+  from public.profiles p
+  left join public.matches m
+    on (m.player_a = p.id or m.player_b = p.id)
+   and m.created_at >= date_trunc('week', now() at time zone 'utc')
+  group by p.id, p.display_name, p.accent
+  order by weekly_wins desc, p.display_name asc;

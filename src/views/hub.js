@@ -53,7 +53,7 @@ export function renderHub(container, { openGuide, storage, profiles }) {
     <section class="rankings-section" aria-labelledby="rankings-title">
       <div class="rankings-header">
         <h2 class="rankings-title" id="rankings-title">Rankings</h2>
-        <p class="rankings-note">Head-to-head Elo rating (starts at 1000)</p>
+        <p class="rankings-note" id="rankings-week-note">Weekly Elo season (resets every Monday UTC)</p>
       </div>
       <div id="rankings-container"></div>
     </section>
@@ -75,6 +75,12 @@ export function renderHub(container, { openGuide, storage, profiles }) {
 
   function renderRankings() {
     if (!rankingsContainer || !profiles) return;
+    const weekNote = container.querySelector('#rankings-week-note');
+    if (weekNote && typeof profiles.getWeekKey === 'function' && typeof profiles.getNextWeekResetUtc === 'function') {
+      const wk = profiles.getWeekKey();
+      const nextReset = profiles.getNextWeekResetUtc().toISOString().slice(0, 10);
+      weekNote.textContent = `Season ${wk} ? resets ${nextReset} UTC`;
+    }
     const rows = profiles.getLeaderboard();
     rankingsContainer.innerHTML = `
       <table class="rankings-table">
