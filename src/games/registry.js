@@ -69,35 +69,6 @@ function draughtsArtwork() {
   `;
 }
 
-function buggyArtwork() {
-  return `
-    <svg viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Beach buggy racing down a sunlit coastal road">
-      <!-- Sky & sun -->
-      <rect x="20" y="20" width="180" height="180" rx="4" fill="#A8DADC" stroke="#2A2622" stroke-width="3" />
-      <circle cx="152" cy="64" r="22" fill="#FFE69A" />
-      <!-- Hills & ocean -->
-      <rect x="20" y="106" width="180" height="18" fill="#2A7F9E" />
-      <path d="M20 112 Q65 82 110 108 Q155 88 200 112 V124 H20 Z" fill="#5E8C8E" />
-      <!-- Sand & perspective road -->
-      <rect x="20" y="124" width="180" height="76" fill="#E8D1A7" />
-      <path d="M96 124 H124 L176 200 H44 Z" fill="#504C47" />
-      <path d="M108 124 H112 L117 200 H103 Z" fill="#FBF9F4" fill-opacity="0.7" />
-      <!-- Checkered start stripe -->
-      <rect x="66" y="176" width="88" height="6" fill="#C63D2B" fill-opacity="0.85" />
-      <!-- Beach buggy -->
-      <rect x="83" y="149" width="12" height="20" rx="3" fill="#1B1917" />
-      <rect x="125" y="149" width="12" height="20" rx="3" fill="#1B1917" />
-      <path d="M90 162 L94 140 H126 L130 162 Z" fill="#C63D2B" stroke="#2A2622" stroke-width="2" />
-      <rect x="106" y="140" width="8" height="22" fill="#FBF9F4" />
-      <path d="M97 140 L101 126 H119 L123 140" stroke="#2A2622" stroke-width="2.5" stroke-linecap="round" />
-      <circle cx="110" cy="134" r="5" fill="#FBF9F4" stroke="#2A2622" stroke-width="1.5" />
-      <!-- Palm silhouette -->
-      <line x1="46" y1="126" x2="50" y2="96" stroke="#7A5438" stroke-width="4" stroke-linecap="round" />
-      <path d="M50 96 Q36 90 30 100 M50 96 Q48 80 60 82 M50 96 Q64 90 70 100" stroke="#235D41" stroke-width="4" stroke-linecap="round" />
-    </svg>
-  `;
-}
-
 function wordSearchArtwork() {
   return `
     <svg viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Word search grid with highlighted words">
@@ -164,18 +135,6 @@ export const GAMES = [
     modesSummary: '8×8 & 10×10, local or 4 AI levels',
     artwork: draughtsArtwork,
     load: () => import('./draughts/index.js'),
-  },
-  {
-    id: 'buggy-dash',
-    title: 'Buggy Dash',
-    tagline:
-      '3D beach kart racer with three coastal tracks, power-up crates, boost pads, and four AI difficulty tiers.',
-    status: 'playable',
-    category: 'Arcade',
-    players: '1 player',
-    modesSummary: '3 tracks, power-ups, 4 AI tiers',
-    artwork: buggyArtwork,
-    load: () => import('./buggy-dash/index.js'),
   },
   {
     id: 'word-search',

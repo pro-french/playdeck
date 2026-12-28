@@ -1,4 +1,4 @@
-const CACHE_NAME = 'playdeck-v3';
+const CACHE_NAME = 'playdeck-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,7 +8,6 @@ const APP_SHELL = [
   './styles/hub.css',
   './styles/games/x-and-o.css',
   './styles/games/draughts.css',
-  './styles/games/buggy-dash.css',
   './styles/games/word-search.css',
   './src/main.js',
   './src/router.js',
@@ -25,10 +24,9 @@ const APP_SHELL = [
   './src/games/draughts/engine.js',
   './src/games/draughts/ai.js',
   './src/games/draughts/index.js',
-  './src/games/buggy-dash/tracks.js',
-  './src/games/buggy-dash/engine.js',
-  './src/games/buggy-dash/gl3d.js',
-  './src/games/buggy-dash/index.js',
+
+
+
   './src/games/word-search/packs.js',
   './src/games/word-search/engine.js',
   './src/games/word-search/index.js',

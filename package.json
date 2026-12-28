@@ -1,0 +1,12 @@
+{
+  "name": "playdeck",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PlayDeck browser games hub with Capacitor Android wrapper support",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "stage:web": "node -e \"const fs=require('fs'); fs.rmSync('www',{recursive:true,force:true}); fs.mkdirSync('www',{recursive:true}); for (const p of ['index.html','manifest.webmanifest','icon.svg','sw.js','src','styles']) fs.cpSync(p,'www/'+p,{recursive:true});\"",
+    "cap:sync": "npm run stage:web && npx cap sync android",
+    "cap:open": "npx cap open android"
+  }
+}

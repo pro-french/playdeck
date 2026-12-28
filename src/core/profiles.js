@@ -95,7 +95,6 @@ export function createProfileStore(storage) {
       stats: {
         'x-and-o': emptyGameStats(),
         draughts: emptyGameStats(),
-        'buggy-dash': emptyGameStats(),
         'word-search': emptyGameStats(),
         'three-bombs': emptyGameStats(),
       },
@@ -317,7 +316,6 @@ export function createProfileStore(storage) {
       target.stats = {
         'x-and-o': emptyGameStats(),
         draughts: emptyGameStats(),
-        'buggy-dash': emptyGameStats(),
         'word-search': emptyGameStats(),
       };
     }

@@ -1,0 +1,8 @@
+{
+  "appId": "com.playdeck.app",
+  "appName": "PlayDeck",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
