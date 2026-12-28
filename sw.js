@@ -1,4 +1,4 @@
-const CACHE_NAME = 'playdeck-v4';
+const CACHE_NAME = 'playdeck-v5';
 const APP_SHELL = [
   './',
   './index.html',
@@ -36,9 +36,9 @@ const APP_SHELL = [
   './src/games/three-bombs/engine.js',
   './src/games/three-bombs/index.js',
   './styles/games/three-bombs.css',
-  './src/games/run-dino-run/engine.js',
-  './src/games/run-dino-run/index.js',
-  './styles/games/run-dino-run.css',
+  './src/games/zed-pool/engine.js',
+  './src/games/zed-pool/index.js',
+  './styles/games/zed-pool.css',
 ];
 
 self.addEventListener('install', (event) => {

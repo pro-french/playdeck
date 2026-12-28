@@ -1,0 +1,94 @@
+/* Zed Pool: 9-Ball Table Layout */
+.zp-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.zp-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.zp-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.zp-heading h1 {
+  font-size: clamp(1.7rem, 3.2vw, 2.3rem);
+}
+
+.zp-mode-pill {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: var(--paper-elevated);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 5px 12px;
+}
+
+.zp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(250px, 0.8fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.zp-arena {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.zp-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.zp-table-wrap {
+  border: 10px solid #3B281E;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #14532D;
+}
+
+.zp-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+
+.zp-power-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.zp-power-bar input[type='range'] {
+  flex: 1;
+  min-width: 140px;
+}
+
+.zp-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 840px) {
+  .zp-layout {
+    grid-template-columns: 1fr;
+  }
+}
