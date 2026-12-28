@@ -25,6 +25,69 @@ const playersNameInput = document.getElementById('players-name-input');
 const playersEmailInput = document.getElementById('players-email-input');
 const playersErrorEl = document.getElementById('players-error');
 const playersListEl = document.getElementById('players-list');
+const fullscreenToggleBtn = document.getElementById('fullscreen-toggle-btn');
+
+let pseudoFullscreen = false;
+let exitFullscreenBtn = null;
+
+function isFullscreenActive() {
+  return Boolean(document.fullscreenElement || pseudoFullscreen);
+}
+
+function syncFullscreenUi() {
+  const active = isFullscreenActive();
+  document.body.classList.toggle('is-game-fullscreen', active);
+  if (fullscreenToggleBtn) {
+    fullscreenToggleBtn.setAttribute('aria-pressed', String(active));
+    fullscreenToggleBtn.textContent = active ? 'Exit full screen' : 'Full screen';
+  }
+  if (active && !exitFullscreenBtn) {
+    exitFullscreenBtn = document.createElement('button');
+    exitFullscreenBtn.type = 'button';
+    exitFullscreenBtn.className = 'exit-fullscreen-btn';
+    exitFullscreenBtn.textContent = 'Exit full screen';
+    exitFullscreenBtn.addEventListener('click', () => exitGameFullscreen());
+    document.body.appendChild(exitFullscreenBtn);
+  } else if (!active && exitFullscreenBtn) {
+    exitFullscreenBtn.remove();
+    exitFullscreenBtn = null;
+  }
+}
+
+async function enterGameFullscreen() {
+  const target = mainEl || document.documentElement;
+  if (typeof target.requestFullscreen === 'function' && !document.fullscreenElement) {
+    try {
+      await target.requestFullscreen();
+    } catch {
+      pseudoFullscreen = true;
+    }
+  } else {
+    pseudoFullscreen = true;
+  }
+  syncFullscreenUi();
+}
+
+async function exitGameFullscreen() {
+  pseudoFullscreen = false;
+  if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+    try {
+      await document.exitFullscreen();
+    } catch {
+      // Ignore exit errors
+    }
+  }
+  syncFullscreenUi();
+}
+
+if (fullscreenToggleBtn) {
+  fullscreenToggleBtn.addEventListener('click', () => {
+    if (isFullscreenActive()) exitGameFullscreen();
+    else enterGameFullscreen();
+  });
+}
+
+document.addEventListener('fullscreenchange', syncFullscreenUi);
 
 // PWA service worker registration and install prompt
 if ('serviceWorker' in navigator) {
@@ -285,12 +348,15 @@ const gameContext = {
 
 startRouter(async (route) => {
   if (route.view === 'hub') {
+    exitGameFullscreen();
+    if (fullscreenToggleBtn) fullscreenToggleBtn.classList.add('is-hidden');
     document.title = 'PlayDeck';
     navHubBtn.classList.add('is-active');
     navHubBtn.setAttribute('aria-current', 'page');
     return renderHub(mainEl, { openGuide, storage, profiles });
   }
 
+  if (fullscreenToggleBtn) fullscreenToggleBtn.classList.remove('is-hidden');
   navHubBtn.classList.remove('is-active');
   navHubBtn.removeAttribute('aria-current');
 

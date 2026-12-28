@@ -164,6 +164,35 @@ code {
   gap: 16px;
 }
 
+/* Game full-screen mode: hide chrome and expand play area */
+body.is-game-fullscreen .site-header,
+body.is-game-fullscreen .site-footer {
+  display: none;
+}
+
+body.is-game-fullscreen .site-main {
+  max-width: none;
+  width: 100%;
+  min-height: 100dvh;
+  padding: 14px 18px 20px;
+}
+
+.exit-fullscreen-btn {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 60;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-elevated);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
