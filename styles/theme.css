@@ -1,5 +1,6 @@
-/* PlayDeck: Dark Obsidian & Blue Accent System */
-:root {
+/* PlayDeck: Theme System (Dark Blue default + Light Paper-and-Ink) */
+:root,
+[data-theme='dark'] {
   --paper: #0C0E12;
   --paper-elevated: #151921;
   --paper-sunk: #1B202B;
@@ -26,6 +27,26 @@
   --radius-sm: 10px;
   --radius-md: 14px;
   --container-max: 1040px;
+}
+
+[data-theme='light'] {
+  --paper: #F4F1EA;
+  --paper-elevated: #FBF9F4;
+  --paper-sunk: #EBE6DA;
+
+  --ink: #1B1917;
+  --ink-secondary: #57524A;
+  --ink-muted: #7C756A;
+
+  --rule: #D6CFC1;
+  --rule-strong: #1E4E8C;
+
+  --ink-x: #C63D2B;
+  --ink-x-wash: #F7E5E2;
+  --ink-o: #1E4E8C;
+  --ink-o-wash: #E3EAF4;
+  --ink-win: #2563EB;
+  --ink-win-wash: rgba(37, 99, 235, 0.14);
 }
 
 *,

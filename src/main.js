@@ -12,6 +12,22 @@ const profiles = createProfileStore(storage);
 const auth = createAuthService(storage);
 auth.init().catch(() => {});
 
+const THEME_KEY = 'theme:mode';
+function applyTheme(mode) {
+  const next = mode === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  document.documentElement.style.colorScheme = next;
+  storage.set(THEME_KEY, next);
+}
+applyTheme(storage.get(THEME_KEY, 'dark'));
+
+window.addEventListener('error', (event) => {
+  console.error('PlayDeck runtime error:', event.error || event.message);
+});
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('PlayDeck unhandled rejection:', event.reason);
+});
+
 const mainEl = document.getElementById('main-content');
 const navHubBtn = document.getElementById('nav-hub-btn');
 const soundToggleBtn = document.getElementById('sound-toggle-btn');

@@ -266,16 +266,28 @@ export function renderCommunityView(container, { tab, storage, profiles, auth, s
   }
 
   function renderSettingsTab() {
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
     container.innerHTML = `
       <section class="cc-shell">
         <div class="cc-head">
           <div>
             <h1>Settings</h1>
-            <p class="cc-sub">Audio, account session, and app preferences.</p>
+            <p class="cc-sub">Theme, audio, account session, and app preferences.</p>
           </div>
         </div>
 
         <div class="cc-list">
+          <div class="cc-card cc-challenge-row">
+            <div>
+              <h2>Appearance</h2>
+              <p>Switch between Dark Blue and Light paper-and-ink modes.</p>
+            </div>
+            <div class="filter-group" role="group" aria-label="Color theme">
+              <button type="button" class="filter-btn" data-theme-choice="dark" aria-pressed="${currentTheme === 'dark'}">Dark</button>
+              <button type="button" class="filter-btn" data-theme-choice="light" aria-pressed="${currentTheme === 'light'}">Light</button>
+            </div>
+          </div>
+
           <div class="cc-card cc-challenge-row">
             <div>
               <h2>Sound effects</h2>
@@ -298,6 +310,17 @@ export function renderCommunityView(container, { tab, storage, profiles, auth, s
         </div>
       </section>
     `;
+
+    container.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.themeChoice === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        document.documentElement.style.colorScheme = next;
+        storage.set('theme:mode', next);
+        sound.playTick();
+        renderSettingsTab();
+      });
+    });
 
     container.querySelector('#cc-sound-btn')?.addEventListener('click', () => {
       sound.toggle();
