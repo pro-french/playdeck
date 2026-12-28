@@ -1,12 +1,16 @@
+import { createAuthService } from './core/auth.js';
 import { multiplayer } from './core/multiplayer.js';
 import { createProfileStore, isValidEmail, normalizeEmail } from './core/profiles.js';
 import { sound } from './core/sound.js';
 import { storage } from './core/storage.js';
 import { getGameById } from './games/registry.js';
 import { navigate, startRouter } from './router.js';
+import { renderCommunityView } from './views/community.js';
 import { renderHub } from './views/hub.js';
 
 const profiles = createProfileStore(storage);
+const auth = createAuthService(storage);
+auth.init().catch(() => {});
 
 const mainEl = document.getElementById('main-content');
 const navHubBtn = document.getElementById('nav-hub-btn');
@@ -347,6 +351,13 @@ const gameContext = {
 };
 
 startRouter(async (route) => {
+  document.querySelectorAll('.app-bottom-nav a[data-nav]').forEach((a) => {
+    const isMatch =
+      (route.view === 'hub' && a.dataset.nav === 'hub') ||
+      a.dataset.nav === route.view;
+    a.classList.toggle('is-active', isMatch);
+  });
+
   if (route.view === 'hub') {
     exitGameFullscreen();
     if (fullscreenToggleBtn) fullscreenToggleBtn.classList.add('is-hidden');
@@ -354,6 +365,35 @@ startRouter(async (route) => {
     navHubBtn.classList.add('is-active');
     navHubBtn.setAttribute('aria-current', 'page');
     return renderHub(mainEl, { openGuide, storage, profiles });
+  }
+
+  if (
+    route.view === 'feed' ||
+    route.view === 'challenges' ||
+    route.view === 'profile' ||
+    route.view === 'settings' ||
+    route.view === 'auth'
+  ) {
+    exitGameFullscreen();
+    if (fullscreenToggleBtn) fullscreenToggleBtn.classList.add('is-hidden');
+    navHubBtn.classList.remove('is-active');
+    navHubBtn.removeAttribute('aria-current');
+    const labels = {
+      feed: 'Feed',
+      challenges: 'Challenges',
+      profile: 'Profile',
+      settings: 'Settings',
+      auth: 'Account',
+    };
+    document.title = `${labels[route.view]} | PlayDeck`;
+    return renderCommunityView(mainEl, {
+      tab: route.view,
+      storage,
+      profiles,
+      auth,
+      sound,
+      navigate,
+    });
   }
 
   if (fullscreenToggleBtn) fullscreenToggleBtn.classList.remove('is-hidden');

@@ -11,6 +11,7 @@
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="stylesheet" href="./styles/theme.css" />
   <link rel="stylesheet" href="./styles/hub.css" />
+  <link rel="stylesheet" href="./styles/community.css" />
   <link rel="stylesheet" href="./styles/games/x-and-o.css" />
   <link rel="stylesheet" href="./styles/games/draughts.css" />
   <link rel="stylesheet" href="./styles/games/word-search.css" />
@@ -59,12 +60,22 @@
       <p>PlayDeck</p>
       <div class="footer-actions">
         <button type="button" class="link-btn is-hidden" id="install-app-btn">Install app</button>
+        <a href="#/settings" class="link-btn">Settings</a>
+        <a href="#/auth" class="link-btn">Account</a>
         <button type="button" class="link-btn" id="open-guide-btn" aria-haspopup="dialog" aria-controls="guide-dialog">
           Add a game
         </button>
       </div>
     </div>
   </footer>
+
+  <nav class="app-bottom-nav" aria-label="App navigation">
+    <a href="#/" data-nav="hub">Explore</a>
+    <a href="#/feed" data-nav="feed">Feed</a>
+    <a href="#/challenges" data-nav="challenges">Challenges</a>
+    <a href="#/profile" data-nav="profile">Profile</a>
+    <a href="#/settings" data-nav="settings">Settings</a>
+  </nav>
 
   <!-- Developer Guide Dialog -->
   <dialog id="guide-dialog" class="modal-dialog" aria-labelledby="guide-title">

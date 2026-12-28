@@ -11,6 +11,11 @@ export function parseRoute(hash = window.location.hash) {
   if (match) {
     return { view: 'game', gameId: match[1].toLowerCase() };
   }
+  if (cleaned === '/feed' || cleaned === '/feed/') return { view: 'feed', gameId: null };
+  if (cleaned === '/challenges' || cleaned === '/challenges/') return { view: 'challenges', gameId: null };
+  if (cleaned === '/profile' || cleaned === '/profile/') return { view: 'profile', gameId: null };
+  if (cleaned === '/settings' || cleaned === '/settings/') return { view: 'settings', gameId: null };
+  if (cleaned === '/auth' || cleaned === '/auth/') return { view: 'auth', gameId: null };
   return { view: 'hub', gameId: null };
 }
 

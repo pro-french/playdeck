@@ -1,0 +1,173 @@
+/* PlayDeck Community Views: Feed, Challenges, Profile, Settings, Auth */
+.cc-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.cc-head h1 {
+  font-size: clamp(1.8rem, 3.6vw, 2.4rem);
+}
+
+.cc-sub {
+  color: var(--ink-secondary);
+  font-size: 0.94rem;
+}
+
+.cc-composer {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cc-composer .players-input {
+  flex: 1;
+  min-width: 220px;
+}
+
+.cc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cc-card {
+  background: var(--paper-elevated);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cc-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cc-tag {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #60A5FA;
+}
+
+.cc-time,
+.cc-author {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.cc-challenge-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.cc-challenge-actions,
+.cc-actions-row,
+.cc-stats-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cc-profile-card {
+  background: var(--paper-elevated);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cc-profile-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cc-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cc-elo-pill {
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--ink-o-wash);
+  border: 1px solid #3B82F6;
+  color: #60A5FA;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-stats-row span {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-sunk);
+  border: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+
+.cc-auth-shell {
+  max-width: 520px;
+}
+
+.cc-form {
+  gap: 12px;
+}
+
+.cc-ok {
+  color: #60A5FA;
+  font-size: 0.88rem;
+}
+
+/* Bottom mobile/app navigation bar */
+.app-bottom-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--paper-elevated);
+  border-top: 1px solid var(--rule);
+}
+
+.app-bottom-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.app-bottom-nav a.is-active {
+  color: #60A5FA;
+  box-shadow: inset 0 2px 0 #3B82F6;
+}
+
+body.is-game-fullscreen .app-bottom-nav {
+  display: none;
+}
