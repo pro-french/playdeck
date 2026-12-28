@@ -187,7 +187,8 @@ code {
 
 /* Game full-screen mode: hide chrome and expand play area */
 body.is-game-fullscreen .site-header,
-body.is-game-fullscreen .site-footer {
+body.is-game-fullscreen .site-footer,
+body.is-game-fullscreen .app-bottom-nav {
   display: none;
 }
 
@@ -195,22 +196,27 @@ body.is-game-fullscreen .site-main {
   max-width: none;
   width: 100%;
   min-height: 100dvh;
-  padding: 14px 18px 20px;
+  padding: 14px 18px 64px;
 }
 
-.exit-fullscreen-btn {
+.game-focus-bar {
   position: fixed;
+  left: 14px;
   right: 14px;
   bottom: 14px;
   z-index: 60;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--rule-strong);
-  background: var(--paper-elevated);
-  color: var(--ink);
-  font-size: 0.82rem;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.game-focus-bar .btn {
+  pointer-events: auto;
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 0.84rem;
   box-shadow: var(--shadow-card);
 }
 

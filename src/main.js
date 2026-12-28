@@ -48,10 +48,30 @@ const playersListEl = document.getElementById('players-list');
 const fullscreenToggleBtn = document.getElementById('fullscreen-toggle-btn');
 
 let pseudoFullscreen = false;
-let exitFullscreenBtn = null;
+let gameFocusBar = null;
 
 function isFullscreenActive() {
   return Boolean(document.fullscreenElement || pseudoFullscreen);
+}
+
+async function lockLandscapeIfSupported() {
+  try {
+    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+      await screen.orientation.lock('landscape');
+    }
+  } catch {
+    // Ignore orientation lock rejections on desktop or locked WebViews
+  }
+}
+
+function unlockOrientationIfSupported() {
+  try {
+    if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+      screen.orientation.unlock();
+    }
+  } catch {
+    // Ignore unlock errors
+  }
 }
 
 function syncFullscreenUi() {
@@ -61,16 +81,24 @@ function syncFullscreenUi() {
     fullscreenToggleBtn.setAttribute('aria-pressed', String(active));
     fullscreenToggleBtn.textContent = active ? 'Exit full screen' : 'Full screen';
   }
-  if (active && !exitFullscreenBtn) {
-    exitFullscreenBtn = document.createElement('button');
-    exitFullscreenBtn.type = 'button';
-    exitFullscreenBtn.className = 'exit-fullscreen-btn';
-    exitFullscreenBtn.textContent = 'Exit full screen';
-    exitFullscreenBtn.addEventListener('click', () => exitGameFullscreen());
-    document.body.appendChild(exitFullscreenBtn);
-  } else if (!active && exitFullscreenBtn) {
-    exitFullscreenBtn.remove();
-    exitFullscreenBtn = null;
+  if (active && !gameFocusBar) {
+    gameFocusBar = document.createElement('div');
+    gameFocusBar.className = 'game-focus-bar';
+    gameFocusBar.innerHTML = `
+      <button type="button" class="btn btn-secondary game-focus-back">&larr; Back</button>
+      <button type="button" class="btn btn-secondary game-focus-exit">Exit full screen</button>
+    `;
+    gameFocusBar.querySelector('.game-focus-back')?.addEventListener('click', async () => {
+      await exitGameFullscreen();
+      navigate('/');
+    });
+    gameFocusBar.querySelector('.game-focus-exit')?.addEventListener('click', () => {
+      exitGameFullscreen();
+    });
+    document.body.appendChild(gameFocusBar);
+  } else if (!active && gameFocusBar) {
+    gameFocusBar.remove();
+    gameFocusBar = null;
   }
 }
 
@@ -85,11 +113,13 @@ async function enterGameFullscreen() {
   } else {
     pseudoFullscreen = true;
   }
+  await lockLandscapeIfSupported();
   syncFullscreenUi();
 }
 
 async function exitGameFullscreen() {
   pseudoFullscreen = false;
+  unlockOrientationIfSupported();
   if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
     try {
       await document.exitFullscreen();
