@@ -2,10 +2,12 @@ import { FUTURE_SLOTS, GAMES } from '../games/registry.js';
 
 export function renderHub(container, { openGuide, storage, profiles }) {
   let activeFilter = 'all';
+  let activeCategory = 'All';
+  let rankingsTab = 'elo'; // 'elo' | 'recent'
 
   const xoStats = storage.get('x-and-o:stats', null);
   const drStats = storage.get('draughts:stats', null);
-  const bdStats = storage.get('buggy-dash:stats', null);
+  const tbStats = storage.get('three-bombs:stats', null);
   const wsProgress = storage.get('word-search:progress', null);
   const sumStats = (stats, keys) =>
     stats
@@ -17,8 +19,11 @@ export function renderHub(container, { openGuide, storage, profiles }) {
   const totalMatches =
     sumStats(xoStats, ['x', 'o', 'draw']) +
     sumStats(drStats, ['r', 'b', 'draw']) +
-    (bdStats && typeof bdStats.races === 'number' ? bdStats.races : 0) +
+    (tbStats && typeof tbStats.rounds === 'number' ? tbStats.rounds : 0) +
     (wsProgress && typeof wsProgress.completed === 'number' ? wsProgress.completed : 0);
+
+  const categories = ['All', ...Array.from(new Set(GAMES.map((g) => g.category)))];
+  const featuredGame = GAMES[GAMES.length - 1] || GAMES[0];
 
   const formatMeta = () => {
     const active = profiles ? profiles.getActive() : null;
@@ -26,15 +31,82 @@ export function renderHub(container, { openGuide, storage, profiles }) {
     return active ? `${active.name}, ${matchText}` : matchText;
   };
 
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  const activeProfile = profiles ? profiles.getActive() : null;
+
   container.innerHTML = `
     <section class="hub-header" aria-labelledby="hub-title">
       <div>
         <h1 class="hub-title" id="hub-title">Small games, played well.</h1>
         <p class="hub-lead">
-          Classic board and strategy games, played cleanly in the browser: solo against AI or side by side.
+          Board, party, and arcade games for solo runs, pass-and-play, or live rooms.
         </p>
       </div>
-      <p class="hub-meta">${formatMeta()}</p>
+      <div class="player-strip">
+        <span class="player-strip-dot" style="background:${activeProfile?.accent || '#C63D2B'};" aria-hidden="true"></span>
+        <span class="player-strip-name">${escapeHtml(activeProfile?.name || 'Player 1')}</span>
+        <span class="player-strip-elo">${activeProfile?.rating ?? 1000} Elo</span>
+      </div>
+    </section>
+
+    <section class="hub-spotlight" aria-label="Featured challenge and quick actions">
+      <div class="spotlight-card">
+        <div class="spotlight-copy">
+          <span class="spotlight-eyebrow">Featured challenge</span>
+          <h2 class="spotlight-title">${escapeHtml(featuredGame.title)}</h2>
+          <p class="spotlight-desc">${escapeHtml(featuredGame.tagline)}</p>
+          <a href="#/play/${featuredGame.id}" class="btn btn-primary">Play now</a>
+        </div>
+        <div class="spotlight-art" aria-hidden="true">${featuredGame.artwork()}</div>
+      </div>
+
+      <div class="quick-actions-grid" aria-label="Quick actions">
+        <a href="#/play/x-and-o" class="quick-action-tile">
+          <span class="quick-action-label">Quick room</span>
+          <span class="quick-action-sub">X and O online</span>
+        </a>
+        <a href="#/play/three-bombs" class="quick-action-tile">
+          <span class="quick-action-label">Set bombs</span>
+          <span class="quick-action-sub">Cracker Bomb tray</span>
+        </a>
+        <button type="button" class="quick-action-tile" data-open-players>
+          <span class="quick-action-label">Profiles</span>
+          <span class="quick-action-sub">Switch or register</span>
+        </button>
+        <button type="button" class="quick-action-tile" data-open-guide>
+          <span class="quick-action-label">Add a game</span>
+          <span class="quick-action-sub">Registry guide</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="category-shelf" aria-label="Browse categories">
+      <div class="category-grid">
+        ${categories
+          .map((cat) => {
+            const count =
+              cat === 'All' ? GAMES.length : GAMES.filter((g) => g.category === cat).length;
+            return `
+              <button
+                type="button"
+                class="category-tile"
+                data-category="${escapeHtml(cat)}"
+                aria-pressed="${activeCategory === cat}"
+              >
+                <span class="category-tile-name">${escapeHtml(cat)}</span>
+                <span class="category-tile-count">${count} ${count === 1 ? 'game' : 'games'}</span>
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
     </section>
 
     <section aria-label="Game library">
@@ -52,8 +124,14 @@ export function renderHub(container, { openGuide, storage, profiles }) {
 
     <section class="rankings-section" aria-labelledby="rankings-title">
       <div class="rankings-header">
-        <h2 class="rankings-title" id="rankings-title">Rankings</h2>
-        <p class="rankings-note" id="rankings-week-note">Weekly Elo season (resets every Monday UTC)</p>
+        <div>
+          <h2 class="rankings-title" id="rankings-title">Rankings</h2>
+          <p class="rankings-note" id="rankings-week-note">Weekly Elo season (resets every Monday UTC)</p>
+        </div>
+        <div class="filter-group" role="group" aria-label="Rankings view">
+          <button type="button" class="filter-btn" data-rank-tab="elo" aria-pressed="true">Standings</button>
+          <button type="button" class="filter-btn" data-rank-tab="recent" aria-pressed="false">Activity</button>
+        </div>
       </div>
       <div id="rankings-container"></div>
     </section>
@@ -62,26 +140,54 @@ export function renderHub(container, { openGuide, storage, profiles }) {
   const gamesContainer = container.querySelector('#games-container');
   const rankingsContainer = container.querySelector('#rankings-container');
   const countEl = container.querySelector('#hub-count');
-  const metaEl = container.querySelector('.hub-meta');
-  const filterBtns = Array.from(container.querySelectorAll('.filter-btn'));
+  const stripNameEl = container.querySelector('.player-strip-name');
+  const stripEloEl = container.querySelector('.player-strip-elo');
+  const stripDotEl = container.querySelector('.player-strip-dot');
+  const filterBtns = Array.from(container.querySelectorAll('.filter-btn[data-filter]'));
+  const categoryBtns = Array.from(container.querySelectorAll('.category-tile[data-category]'));
+  const rankTabBtns = Array.from(container.querySelectorAll('.filter-btn[data-rank-tab]'));
 
-  function escapeHtml(text) {
-    return String(text)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+  function syncPlayerStrip() {
+    const active = profiles ? profiles.getActive() : null;
+    if (stripNameEl) stripNameEl.textContent = active?.name || 'Player 1';
+    if (stripEloEl) stripEloEl.textContent = `${active?.rating ?? 1000} Elo`;
+    if (stripDotEl) stripDotEl.style.background = active?.accent || '#C63D2B';
   }
 
   function renderRankings() {
     if (!rankingsContainer || !profiles) return;
     const weekNote = container.querySelector('#rankings-week-note');
-    if (weekNote && typeof profiles.getWeekKey === 'function' && typeof profiles.getNextWeekResetUtc === 'function') {
+    if (
+      weekNote &&
+      typeof profiles.getWeekKey === 'function' &&
+      typeof profiles.getNextWeekResetUtc === 'function'
+    ) {
       const wk = profiles.getWeekKey();
       const nextReset = profiles.getNextWeekResetUtc().toISOString().slice(0, 10);
-      weekNote.textContent = `Season ${wk} ? resets ${nextReset} UTC`;
+      weekNote.textContent = `Season ${wk} · resets ${nextReset} UTC`;
     }
     const rows = profiles.getLeaderboard();
+
+    if (rankingsTab === 'recent') {
+      rankingsContainer.innerHTML = `
+        <div class="activity-list">
+          <div class="activity-row">
+            <span class="activity-label">Total recorded rounds</span>
+            <span class="activity-val">${totalMatches}</span>
+          </div>
+          <div class="activity-row">
+            <span class="activity-label">Cracker Bomb rounds</span>
+            <span class="activity-val">${tbStats?.rounds ?? 0}</span>
+          </div>
+          <div class="activity-row">
+            <span class="activity-label">Word Search packs cleared</span>
+            <span class="activity-val">${wsProgress?.completed ?? 0}</span>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
     rankingsContainer.innerHTML = `
       <table class="rankings-table">
         <thead>
@@ -121,9 +227,13 @@ export function renderHub(container, { openGuide, storage, profiles }) {
     const showGames = activeFilter === 'all' || activeFilter === 'playable';
     const showSlots = activeFilter === 'all' || activeFilter === 'slots';
 
+    const visibleGames =
+      activeCategory === 'All' ? GAMES : GAMES.filter((g) => g.category === activeCategory);
+
     const gameMarkup = showGames
-      ? `<div class="games-grid">${GAMES.map(
-          (game) => `
+      ? `<div class="games-grid">${visibleGames
+          .map(
+            (game) => `
           <article class="game-card is-playable">
             <a href="#/play/${game.id}" class="game-card-art" aria-label="Play ${game.title}">
               ${game.artwork()}
@@ -143,7 +253,8 @@ export function renderHub(container, { openGuide, storage, profiles }) {
             </div>
           </article>
         `
-        ).join('')}</div>`
+          )
+          .join('')}</div>`
       : '';
 
     const slotsMarkup = showSlots
@@ -162,7 +273,7 @@ export function renderHub(container, { openGuide, storage, profiles }) {
     gamesContainer.innerHTML = gameMarkup + slotsMarkup;
 
     const parts = [];
-    if (showGames) parts.push(`${GAMES.length} playable`);
+    if (showGames) parts.push(`${visibleGames.length} playable`);
     if (showSlots) parts.push(`${FUTURE_SLOTS.length} open`);
     countEl.textContent = parts.join(', ');
   }
@@ -176,18 +287,41 @@ export function renderHub(container, { openGuide, storage, profiles }) {
     renderCards();
   };
 
-  const onContainerClick = (e) => {
+  const onCategoryClick = (e) => {
+    const btn = e.currentTarget;
+    activeCategory = btn.dataset.category;
+    for (const b of categoryBtns) {
+      b.setAttribute('aria-pressed', String(b === btn));
+    }
+    renderCards();
+  };
+
+  const onRankTabClick = (e) => {
+    const btn = e.currentTarget;
+    rankingsTab = btn.dataset.rankTab;
+    for (const b of rankTabBtns) {
+      b.setAttribute('aria-pressed', String(b === btn));
+    }
+    renderRankings();
+  };
+
+  const onActionClick = (e) => {
     if (e.target.closest('[data-open-guide]')) {
       openGuide();
+    } else if (e.target.closest('[data-open-players]')) {
+      const playersBtn = document.getElementById('open-players-btn');
+      if (playersBtn) playersBtn.click();
     }
   };
 
   filterBtns.forEach((btn) => btn.addEventListener('click', onFilterClick));
-  gamesContainer.addEventListener('click', onContainerClick);
+  categoryBtns.forEach((btn) => btn.addEventListener('click', onCategoryClick));
+  rankTabBtns.forEach((btn) => btn.addEventListener('click', onRankTabClick));
+  container.addEventListener('click', onActionClick);
 
   const unsubscribeProfiles = profiles
     ? profiles.subscribe(() => {
-        if (metaEl) metaEl.textContent = formatMeta();
+        syncPlayerStrip();
         renderRankings();
       })
     : () => {};
@@ -198,6 +332,8 @@ export function renderHub(container, { openGuide, storage, profiles }) {
   return () => {
     unsubscribeProfiles();
     filterBtns.forEach((btn) => btn.removeEventListener('click', onFilterClick));
-    gamesContainer.removeEventListener('click', onContainerClick);
+    categoryBtns.forEach((btn) => btn.removeEventListener('click', onCategoryClick));
+    rankTabBtns.forEach((btn) => btn.removeEventListener('click', onRankTabClick));
+    container.removeEventListener('click', onActionClick);
   };
 }
