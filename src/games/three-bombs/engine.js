@@ -36,15 +36,39 @@ export function createBoard(config = DEFAULT_CONFIG, rng = Math.random) {
   }));
 }
 
-export function createMatchState(config = DEFAULT_CONFIG, rng = Math.random) {
+export function createBoardFromBombIndices(totalItems, bombIndices = []) {
+  const total = Math.max(6, Math.min(20, Number(totalItems) || DEFAULT_CONFIG.totalItems));
+  const bombSet = new Set(
+    (Array.isArray(bombIndices) ? bombIndices : [])
+      .map((n) => Number(n))
+      .filter((n) => Number.isInteger(n) && n >= 0 && n < total)
+  );
+  return Array.from({ length: total }, (_, index) => ({
+    index,
+    isBomb: bombSet.has(index),
+    revealed: false,
+    revealedBy: null,
+  }));
+}
+
+export function createMatchState(config = DEFAULT_CONFIG, rng = Math.random, customBombIndices = null) {
+  const totalItems = Math.max(6, Math.min(20, Number(config.totalItems) || DEFAULT_CONFIG.totalItems));
   const lives = Math.max(1, Math.min(5, Number(config.startingLives) || DEFAULT_CONFIG.startingLives));
+  const hasCustomBombs = Array.isArray(customBombIndices) && customBombIndices.length > 0;
+  const board = hasCustomBombs
+    ? createBoardFromBombIndices(totalItems, customBombIndices)
+    : createBoard({ ...config, totalItems }, rng);
+  const bombCount = hasCustomBombs
+    ? board.filter((c) => c.isBomb).length
+    : Math.max(1, Math.min(totalItems - 2, Number(config.bombs) || DEFAULT_CONFIG.bombs));
+
   return {
     config: {
-      totalItems: Math.max(6, Math.min(20, Number(config.totalItems) || DEFAULT_CONFIG.totalItems)),
-      bombs: Math.max(1, Math.min((config.totalItems || DEFAULT_CONFIG.totalItems) - 2, Number(config.bombs) || DEFAULT_CONFIG.bombs)),
+      totalItems,
+      bombs: bombCount,
       startingLives: lives,
     },
-    board: createBoard(config, rng),
+    board,
     turn: 'a', // 'a' | 'b'
     lives: { a: lives, b: lives },
     safePicks: { a: 0, b: 0 },

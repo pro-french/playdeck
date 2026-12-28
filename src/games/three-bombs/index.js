@@ -8,6 +8,7 @@ const DEFAULT_PREFS = {
   totalItems: 12,
   bombs: 3,
   startingLives: 3,
+  placementMode: 'random', // 'random' | 'custom'
 };
 
 function escapeHtml(text) {
@@ -41,6 +42,12 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
   let roundRecorded = false;
   let flashIndex = null;
   let flashTimer = null;
+
+  // Custom bomb placement phase state
+  let settingBombs = false;
+  let selectedBombs = [];
+  let deathOverlayVisible = false;
+  let deathLoserLabel = '';
 
   let onlineRoom = null;
   let onlineRole = 'a'; // 'a' (host) | 'b' (guest)
@@ -86,35 +93,57 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
   }
 
   function canPick() {
-    if (state.status !== 'playing') return false;
+    if (settingBombs || state.status !== 'playing') return false;
     if (prefs.mode === 'online') {
       return Boolean(onlineRoom && onlinePeer && state.turn === onlineRole);
     }
     return true;
   }
 
-  function recordOutcomeIfNeeded() {
+  function triggerDeathAnimation(loserName) {
+    deathLoserLabel = loserName;
+    deathOverlayVisible = true;
+    if (typeof sound._tone === 'function') {
+      sound._tone({ freq: 180, endFreq: 38, duration: 0.55, type: 'sawtooth', gain: 0.16 });
+    } else {
+      sound.playLose();
+    }
+    window.setTimeout(() => {
+      deathOverlayVisible = false;
+      render();
+    }, 1800);
+  }
+
+  function recordOutcomeIfNeeded(labels) {
     if (roundRecorded || state.status !== 'won') return;
     roundRecorded = true;
     stats.rounds += 1;
 
     const active = getActiveProfile();
 
+    if (state.reason === 'knockout') {
+      const loserName =
+        state.winner === 'a' ? labels.b : state.winner === 'b' ? labels.a : `${labels.a} & ${labels.b}`;
+      triggerDeathAnimation(loserName);
+    }
+
     if (state.winner === 'draw') {
       stats.draws += 1;
       if (active && profiles) profiles.recordResult(active.id, 'three-bombs', 'draw');
-      sound.playDraw();
+      if (state.reason !== 'knockout') sound.playDraw();
     } else if (state.winner === 'a') {
       stats.winsA += 1;
       if (prefs.mode === 'online') {
         if (active && profiles) {
           profiles.recordResult(active.id, 'three-bombs', onlineRole === 'a' ? 'win' : 'loss');
         }
-        if (onlineRole === 'a') sound.playWin();
-        else sound.playLose();
+        if (state.reason !== 'knockout') {
+          if (onlineRole === 'a') sound.playWin();
+          else sound.playLose();
+        }
       } else {
         if (active && profiles) profiles.recordResult(active.id, 'three-bombs', 'win');
-        sound.playWin();
+        if (state.reason !== 'knockout') sound.playWin();
       }
     } else {
       stats.winsB += 1;
@@ -122,11 +151,13 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
         if (active && profiles) {
           profiles.recordResult(active.id, 'three-bombs', onlineRole === 'b' ? 'win' : 'loss');
         }
-        if (onlineRole === 'b') sound.playWin();
-        else sound.playLose();
+        if (state.reason !== 'knockout') {
+          if (onlineRole === 'b') sound.playWin();
+          else sound.playLose();
+        }
       } else {
         if (active && profiles) profiles.recordResult(active.id, 'three-bombs', 'win');
-        sound.playWin();
+        if (state.reason !== 'knockout') sound.playWin();
       }
     }
 
@@ -157,6 +188,7 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
   }
 
   function applyPick(index, isRemote = false) {
+    if (settingBombs) return;
     const actor = prefs.mode === 'solo' ? 'a' : state.turn;
     const { state: next, event } = pickItem(state, index, actor);
     if (!event) return;
@@ -169,7 +201,35 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
       multiplayer.sendMove({ index, actor }).catch(() => {});
     }
 
-    recordOutcomeIfNeeded();
+    recordOutcomeIfNeeded(getPlayerLabels());
+    render();
+  }
+
+  function enterCustomPlacement() {
+    settingBombs = true;
+    selectedBombs = [];
+    deathOverlayVisible = false;
+    state = createMatchState(prefs);
+    render();
+  }
+
+  function confirmCustomBombs() {
+    const required = prefs.bombs;
+    if (selectedBombs.length !== required) return;
+    settingBombs = false;
+    roundRecorded = false;
+    state = createMatchState(prefs, Math.random, selectedBombs);
+
+    if (prefs.mode === 'online' && onlineRoom && multiplayer) {
+      multiplayer
+        .sendRematch({
+          config: state.config,
+          board: state.board,
+        })
+        .catch(() => {});
+    }
+
+    sound.playTick();
     render();
   }
 
@@ -179,8 +239,17 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
       flashTimer = null;
     }
     flashIndex = null;
+    deathOverlayVisible = false;
     roundRecorded = false;
     const cfg = customConfig || prefs;
+
+    if (!isRemote && prefs.placementMode === 'custom') {
+      enterCustomPlacement();
+      return;
+    }
+
+    settingBombs = false;
+    selectedBombs = [];
     state = createMatchState(cfg);
 
     if (prefs.mode === 'online' && !isRemote && onlineRoom && multiplayer) {
@@ -237,6 +306,7 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
               lives: payload.lives || { a: payload.config.startingLives, b: payload.config.startingLives },
               safePicks: payload.safePicks || { a: 0, b: 0 },
             };
+            settingBombs = false;
             roundRecorded = false;
           }
           onlineStatusText = `Connected to ${onlinePeer.name}. You are Player ${myRole.toUpperCase()}.`;
@@ -250,6 +320,7 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
       },
       onRematch: (payload) => {
         roundRecorded = false;
+        settingBombs = false;
         if (Array.isArray(payload?.board) && payload.config) {
           state = {
             ...createMatchState(payload.config),
@@ -342,6 +413,9 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
   }
 
   function renderStatusText(labels) {
+    if (settingBombs) {
+      return `Set ${prefs.bombs} bombs on the tray (${selectedBombs.length}/${prefs.bombs} placed).`;
+    }
     if (state.status === 'won') {
       if (state.winner === 'draw') {
         return state.reason === 'knockout'
@@ -350,7 +424,7 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
       }
       const winnerName = state.winner === 'a' ? labels.a : labels.b;
       const reasonText =
-        state.reason === 'knockout' ? 'opponent hit 3 bombs' : 'most safe picks';
+        state.reason === 'knockout' ? 'opponent lost all lives' : 'most safe picks';
       return `${winnerName} wins (${reasonText}).`;
     }
 
@@ -381,7 +455,7 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
             <a href="#/" class="back-link">&larr; Library</a>
             <h1>Cracker Bomb</h1>
           </div>
-          <span class="tb-mode-pill">${state.config.bombs} bombs left</span>
+          <span class="tb-mode-pill">${settingBombs ? `Place ${prefs.bombs} bombs` : `${state.config.bombs} bombs left`}</span>
         </div>
 
         <div class="tb-layout">
@@ -391,11 +465,11 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
                 <span class="status-dot ${state.status === 'won' ? 'state-win' : 'turn-x'}"></span>
                 <span>${escapeHtml(renderStatusText(labels))}</span>
               </div>
-              <span class="tb-meta-note">${Math.max(0, remainingBombs)} hidden bombs</span>
+              <span class="tb-meta-note">${settingBombs ? `${selectedBombs.length}/${prefs.bombs} selected` : `${Math.max(0, remainingBombs)} hidden bombs`}</span>
             </div>
 
             <div class="tb-lives-bar">
-              <div class="tb-life-card${prefs.mode !== 'solo' && state.turn === 'a' && state.status === 'playing' ? ' is-turn' : ''}">
+              <div class="tb-life-card${prefs.mode !== 'solo' && state.turn === 'a' && state.status === 'playing' && !settingBombs ? ' is-turn' : ''}">
                 <span class="tb-life-name">${escapeHtml(labels.a)}</span>
                 <div class="tb-hearts">${renderHearts(state.lives.a, state.config.startingLives)}</div>
                 <span class="tb-safe-count">${state.safePicks.a} safe</span>
@@ -403,7 +477,7 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
               ${
                 prefs.mode !== 'solo'
                   ? `
-                <div class="tb-life-card${state.turn === 'b' && state.status === 'playing' ? ' is-turn' : ''}">
+                <div class="tb-life-card${state.turn === 'b' && state.status === 'playing' && !settingBombs ? ' is-turn' : ''}">
                   <span class="tb-life-name">${escapeHtml(labels.b)}</span>
                   <div class="tb-hearts">${renderHearts(state.lives.b, state.config.startingLives)}</div>
                   <span class="tb-safe-count">${state.safePicks.b} safe</span>
@@ -413,33 +487,45 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
               }
             </div>
 
-            <div class="tb-tray">
+            <div class="tb-tray${deathOverlayVisible ? ' is-ko' : ''}">
               <div class="tb-grid" role="grid" aria-label="Cracker tray">
                 ${state.board
                   .map((cell) => {
                     const cls = ['tb-item'];
-                    if (cell.revealed) {
+                    const isPickedBomb = settingBombs && selectedBombs.includes(cell.index);
+                    if (settingBombs) {
+                      if (isPickedBomb) cls.push('is-preset-bomb');
+                    } else if (cell.revealed) {
                       cls.push('is-revealed');
                       cls.push(cell.isBomb ? 'is-bomb' : 'is-safe');
                     }
                     if (flashIndex === cell.index) cls.push('is-flash');
-                    const label = !cell.revealed
+                    const label = settingBombs
+                      ? `Item ${cell.index + 1}, ${isPickedBomb ? 'selected bomb' : 'safe'}`
+                      : !cell.revealed
                       ? `Item ${cell.index + 1}, hidden`
                       : cell.isBomb
                       ? `Item ${cell.index + 1}, bomb`
                       : `Item ${cell.index + 1}, safe`;
-                    const content = !cell.revealed
+                    const content = settingBombs
+                      ? isPickedBomb
+                        ? `<span class="tb-glyph" aria-hidden="true">&#128163;</span>`
+                        : `<span class="tb-num">${cell.index + 1}</span>`
+                      : !cell.revealed
                       ? `<span class="tb-num">${cell.index + 1}</span>`
                       : cell.isBomb
                       ? `<span class="tb-glyph" aria-hidden="true">&#128163;</span>`
                       : `<span class="tb-glyph" aria-hidden="true">&#10003;</span>`;
+                    const disabled = settingBombs
+                      ? false
+                      : cell.revealed || !picksEnabled;
                     return `
                       <button
                         type="button"
                         class="${cls.join(' ')}"
                         data-index="${cell.index}"
                         aria-label="${label}"
-                        ${cell.revealed || !picksEnabled ? 'disabled' : ''}
+                        ${disabled ? 'disabled' : ''}
                       >
                         ${content}
                       </button>
@@ -447,12 +533,35 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
                   })
                   .join('')}
               </div>
+
+              ${
+                deathOverlayVisible
+                  ? `
+                <div class="tb-death-overlay" role="alert">
+                  <div class="tb-death-blast">&#128165;</div>
+                  <div class="tb-death-title">KNOCKED OUT</div>
+                  <div class="tb-death-sub">${escapeHtml(deathLoserLabel)} lost all lives</div>
+                </div>
+              `
+                  : ''
+              }
             </div>
 
             <div class="tb-actions">
-              <button type="button" class="btn btn-primary" id="tb-new-round-btn">
-                ${state.status === 'won' ? 'Play again' : 'New round'}
-              </button>
+              ${
+                settingBombs
+                  ? `
+                <button type="button" class="btn btn-primary" id="tb-confirm-bombs-btn" ${selectedBombs.length === prefs.bombs ? '' : 'disabled'}>
+                  Start round (${selectedBombs.length}/${prefs.bombs})
+                </button>
+                <button type="button" class="btn btn-secondary" id="tb-clear-bombs-btn">Clear</button>
+              `
+                  : `
+                <button type="button" class="btn btn-primary" id="tb-new-round-btn">
+                  ${state.status === 'won' ? 'Play again' : 'New round'}
+                </button>
+              `
+              }
             </div>
           </section>
 
@@ -515,6 +624,13 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
                 <h2 class="section-title">Tray setup</h2>
               </div>
               <div class="tb-setup-grid">
+                <label class="tb-setup-row">
+                  <span>Placement</span>
+                  <select class="versus-select" id="tb-placement-select">
+                    <option value="random"${prefs.placementMode === 'random' ? ' selected' : ''}>Random</option>
+                    <option value="custom"${prefs.placementMode === 'custom' ? ' selected' : ''}>Set bombs</option>
+                  </select>
+                </label>
                 <label class="tb-setup-row">
                   <span>Items</span>
                   <select class="versus-select" id="tb-items-select">
@@ -585,14 +701,47 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
 
     container.querySelectorAll('.tb-item[data-index]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        applyPick(Number(btn.dataset.index), false);
+        const idx = Number(btn.dataset.index);
+        if (settingBombs) {
+          const exists = selectedBombs.includes(idx);
+          if (exists) {
+            selectedBombs = selectedBombs.filter((n) => n !== idx);
+          } else if (selectedBombs.length < prefs.bombs) {
+            selectedBombs = [...selectedBombs, idx];
+          }
+          sound.playTick();
+          render();
+          return;
+        }
+        applyPick(idx, false);
       });
     });
+
+    const confirmBombsBtn = container.querySelector('#tb-confirm-bombs-btn');
+    if (confirmBombsBtn) confirmBombsBtn.addEventListener('click', confirmCustomBombs);
+
+    const clearBombsBtn = container.querySelector('#tb-clear-bombs-btn');
+    if (clearBombsBtn) {
+      clearBombsBtn.addEventListener('click', () => {
+        selectedBombs = [];
+        sound.playTick();
+        render();
+      });
+    }
 
     const newRoundBtn = container.querySelector('#tb-new-round-btn');
     if (newRoundBtn) {
       newRoundBtn.addEventListener('click', () => {
         sound.playTick();
+        startNewRound(false);
+      });
+    }
+
+    const placementSelect = container.querySelector('#tb-placement-select');
+    if (placementSelect) {
+      placementSelect.addEventListener('change', () => {
+        prefs.placementMode = placementSelect.value === 'custom' ? 'custom' : 'random';
+        savePrefs();
         startNewRound(false);
       });
     }
@@ -667,7 +816,11 @@ export default function mountThreeBombs(container, { storage, sound, profiles, m
     if (leaveBtn) leaveBtn.addEventListener('click', handleLeaveRoom);
   }
 
-  render();
+  if (prefs.placementMode === 'custom') {
+    enterCustomPlacement();
+  } else {
+    render();
+  }
 
   return () => {
     if (flashTimer !== null) window.clearTimeout(flashTimer);

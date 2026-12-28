@@ -1,4 +1,4 @@
-/* 3 Bombs 3 Lives: Paper-and-Ink Challenge Tray */
+/* Cracker Bomb: Paper-and-Ink Challenge Tray */
 .tb-shell {
   display: flex;
   flex-direction: column;
@@ -117,10 +117,24 @@
 }
 
 .tb-tray {
+  position: relative;
   background: var(--paper-elevated);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   padding: 20px;
+  overflow: hidden;
+}
+
+.tb-tray.is-ko {
+  animation: tb-shake 0.45s ease 2;
+}
+
+@keyframes tb-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px) rotate(-0.6deg); }
+  45% { transform: translateX(8px) rotate(0.6deg); }
+  70% { transform: translateX(-5px); }
+  90% { transform: translateX(5px); }
 }
 
 .tb-grid {
@@ -153,6 +167,12 @@
   cursor: default;
 }
 
+.tb-item.is-preset-bomb {
+  background: var(--ink-x-wash);
+  border-color: var(--ink-x);
+  color: var(--ink-x);
+}
+
 .tb-item.is-revealed.is-safe {
   background: var(--ink-win-wash);
   border-color: var(--ink-win);
@@ -173,6 +193,50 @@
   0% { transform: scale(1); }
   45% { transform: scale(1.1); }
   100% { transform: scale(1); }
+}
+
+.tb-death-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(198, 61, 43, 0.9);
+  color: #FBF9F4;
+  animation: tb-death-fade 1.8s ease forwards;
+  pointer-events: none;
+}
+
+.tb-death-blast {
+  font-size: 3rem;
+  animation: tb-blast-pop 0.55s ease-out;
+}
+
+.tb-death-title {
+  font-family: var(--font-serif);
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.tb-death-sub {
+  font-size: 0.95rem;
+  opacity: 0.92;
+}
+
+@keyframes tb-blast-pop {
+  0% { transform: scale(0.3) rotate(-18deg); opacity: 0; }
+  65% { transform: scale(1.25) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes tb-death-fade {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 .tb-actions {
