@@ -22,3 +22,15 @@ export function isSupabaseConfigured(cfg = SUPABASE_CONFIG) {
       cfg.anonKey.length > 20
   );
 }
+
+let supabaseClientPromise = null;
+
+export async function getSupabaseClient(cfg = SUPABASE_CONFIG) {
+  if (!isSupabaseConfigured(cfg)) return null;
+  if (!supabaseClientPromise) {
+    supabaseClientPromise = import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')
+      .then(({ createClient }) => createClient(cfg.url, cfg.anonKey))
+      .catch(() => null);
+  }
+  return supabaseClientPromise;
+}
