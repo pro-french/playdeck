@@ -279,48 +279,103 @@ export default function mountZedPool(container, { storage, sound, profiles, mult
 
   function drawTable() {
     ctx.clearRect(0, 0, TABLE_W, TABLE_H);
-    ctx.fillStyle = '#14532D';
+
+    // Tournament blue felt gradient matching the screenshot table
+    const felt = ctx.createRadialGradient(
+      TABLE_W * 0.5,
+      TABLE_H * 0.5,
+      60,
+      TABLE_W * 0.5,
+      TABLE_H * 0.5,
+      TABLE_W * 0.65
+    );
+    felt.addColorStop(0, '#2B86C5');
+    felt.addColorStop(1, '#1B5E8E');
+    ctx.fillStyle = felt;
     ctx.fillRect(0, 0, TABLE_W, TABLE_H);
 
-    // Center diamond markers
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    // Rail diamonds & break line
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.55)';
+    for (const frac of [0.25, 0.5, 0.75]) {
+      ctx.fillRect(TABLE_W * frac - 3, 6, 6, 6);
+      ctx.fillRect(TABLE_W * frac - 3, TABLE_H - 12, 6, 6);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(TABLE_W * 0.24, 0);
     ctx.lineTo(TABLE_W * 0.24, TABLE_H);
     ctx.stroke();
 
-    // Pockets
+    // Pockets with inner rim
     for (const p of POCKETS) {
-      ctx.fillStyle = '#090D12';
+      ctx.fillStyle = '#0B1118';
       ctx.beginPath();
-      ctx.arc(p.x, p.y, POCKET_R * 0.78, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, POCKET_R * 0.82, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
 
-    // Cue aim guide
+    // Cue aim guide & cue stick
     const cue = state.balls.find((b) => b.id === 0);
     if (cue && !cue.pocketed && canHumanShoot()) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-      ctx.setLineDash([6, 6]);
+      const dx = Math.cos(aimAngle);
+      const dy = Math.sin(aimAngle);
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+      ctx.setLineDash([7, 6]);
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(cue.x, cue.y);
-      ctx.lineTo(cue.x + Math.cos(aimAngle) * 180, cue.y + Math.sin(aimAngle) * 180);
+      ctx.lineTo(cue.x + dx * 210, cue.y + dy * 210);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // Draw cue stick behind cue ball scaled by power
+      const pull = 18 + ((Number(powerRange?.value) || aimPower) / 1250) * 46;
+      const tipX = cue.x - dx * pull;
+      const tipY = cue.y - dy * pull;
+      const buttX = tipX - dx * 165;
+      const buttY = tipY - dy * 165;
+      ctx.strokeStyle = '#D9A76A';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(buttX, buttY);
+      ctx.stroke();
     }
 
-    // Balls
+    // Balls with glossy highlight & striped/solid styling
     const lowest = getLowestBallId(state.balls);
     for (const b of state.balls) {
       if (b.pocketed) continue;
-      ctx.fillStyle = getBallColor(b.id);
+      ctx.save();
       ctx.beginPath();
       ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
+      ctx.clip();
+
+      ctx.fillStyle = getBallColor(b.id);
+      ctx.fillRect(b.x - BALL_R, b.y - BALL_R, BALL_R * 2, BALL_R * 2);
+
+      // Striped band for balls 5-8 like classic pool sets
+      if (b.id >= 5 && b.id <= 8) {
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillRect(b.x - BALL_R, b.y - BALL_R * 0.42, BALL_R * 2, BALL_R * 0.84);
+      }
+
+      // Gloss highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath();
+      ctx.arc(b.x - BALL_R * 0.35, b.y - BALL_R * 0.35, BALL_R * 0.42, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
       ctx.lineWidth = b.id === lowest ? 3 : 1.5;
       ctx.strokeStyle = b.id === lowest ? '#FACC15' : '#0B0F14';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
       ctx.stroke();
 
       if (b.id > 0) {

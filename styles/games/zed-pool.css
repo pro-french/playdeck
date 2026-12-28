@@ -56,10 +56,10 @@
 }
 
 .zp-table-wrap {
-  border: 10px solid #3B281E;
+  border: 10px solid #1E242D;
   border-radius: var(--radius-md);
   overflow: hidden;
-  background: #14532D;
+  background: #1B5E8E;
 }
 
 .zp-canvas {
