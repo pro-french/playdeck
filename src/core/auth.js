@@ -53,16 +53,40 @@ export function createAuthService(storage) {
       return { ok: false, error: 'Supabase is not configured.' };
     }
     const client = await getSupabaseClient();
+    const redirectTo =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}#/auth`
+        : undefined;
     const { data, error } = await client.auth.signUp({
       email,
       password,
-      options: { data: { display_name: displayName } },
+      options: {
+        data: { display_name: displayName },
+        emailRedirectTo: redirectTo,
+      },
     });
     if (error) return { ok: false, error: error.message };
     cachedSession = data?.session || null;
     if (storage) storage.set(SESSION_KEY, cachedSession);
     emit();
     return { ok: true, session: cachedSession, needsConfirmation: !data?.session };
+  }
+
+  async function signInWithProvider(provider) {
+    if (!isSupabaseConfigured()) {
+      return { ok: false, error: 'Supabase is not configured.' };
+    }
+    const client = await getSupabaseClient();
+    const redirectTo =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}#/auth`
+        : undefined;
+    const { error } = await client.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo },
+    });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
   }
 
   async function resetPassword(email) {

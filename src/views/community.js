@@ -376,11 +376,33 @@ export function renderCommunityView(container, { tab, storage, profiles, auth, s
             <button type="submit" class="btn btn-primary">
               ${authMode === 'login' ? 'Login' : authMode === 'signup' ? 'Register' : 'Send reset email'}
             </button>
+            <div class="cc-actions-row">
+              <button type="button" class="btn btn-secondary" data-oauth="google">Continue with Google</button>
+              <button type="button" class="btn btn-secondary" data-oauth="github">Continue with GitHub</button>
+            </div>
           </form>
         `
         }
       </section>
     `;
+
+    container.querySelectorAll('[data-oauth]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        authError = '';
+        authMessage = '';
+        const provider = btn.dataset.oauth;
+        if (!auth || !auth.isAvailable()) {
+          authError = 'Supabase Auth is not configured.';
+          renderAuthTab();
+          return;
+        }
+        const res = await auth.signInWithProvider(provider);
+        if (!res.ok) {
+          authError = res.error;
+          renderAuthTab();
+        }
+      });
+    });
 
     container.querySelectorAll('[data-amode]').forEach((btn) => {
       btn.addEventListener('click', () => {
