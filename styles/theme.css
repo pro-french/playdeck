@@ -1,31 +1,31 @@
-/* PlayDeck: Warm Paper & Ink Design System */
+/* PlayDeck: Dark Obsidian & Blue Accent System */
 :root {
-  --paper: #F4F1EA;
-  --paper-elevated: #FBF9F4;
-  --paper-sunk: #EBE6DA;
+  --paper: #0C0E12;
+  --paper-elevated: #151921;
+  --paper-sunk: #1B202B;
 
-  --ink: #1B1917;
-  --ink-secondary: #57524A;
-  --ink-muted: #7C756A;
+  --ink: #F2F5FA;
+  --ink-secondary: #A6B0C3;
+  --ink-muted: #6F7A90;
 
-  --rule: #D6CFC1;
-  --rule-strong: #1B1917;
+  --rule: #252C3B;
+  --rule-strong: #3B82F6;
 
-  /* Print-ink game accents */
-  --ink-x: #C63D2B;       /* vermilion / red pen */
-  --ink-x-wash: #F7E5E2;
-  --ink-o: #1E4E8C;       /* cobalt / fountain pen */
-  --ink-o-wash: #E3EAF4;
-  --ink-win: #235D41;     /* forest green */
-  --ink-win-wash: #E1ECE6;
+  /* Print-ink game accents with electric blue primary */
+  --ink-x: #F87171;
+  --ink-x-wash: rgba(248, 113, 113, 0.16);
+  --ink-o: #3B82F6;
+  --ink-o-wash: rgba(59, 130, 246, 0.18);
+  --ink-win: #60A5FA;
+  --ink-win-wash: rgba(59, 130, 246, 0.22);
 
   --font-serif: 'Abadi', 'Abadi MT', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: 'Abadi', 'Abadi MT', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --container-max: 1020px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --container-max: 1040px;
 }
 
 *,
@@ -35,7 +35,7 @@
 }
 
 html {
-  color-scheme: light;
+  color-scheme: dark;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -128,14 +128,14 @@ code {
 }
 
 .btn-primary {
-  background: var(--ink);
-  color: var(--paper-elevated);
-  border-color: var(--ink);
+  background: #3B82F6;
+  color: #08111F;
+  border-color: #3B82F6;
 }
 
 .btn-primary:hover {
-  background: #332F2B;
-  border-color: #332F2B;
+  background: #60A5FA;
+  border-color: #60A5FA;
 }
 
 .btn-secondary {

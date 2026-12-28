@@ -84,7 +84,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--ink-x);
+  color: #60A5FA;
 }
 
 .spotlight-title {
@@ -167,16 +167,16 @@
 }
 
 .category-tile[aria-pressed='true'] {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: #3B82F6;
+  border-color: #3B82F6;
 }
 
 .category-tile[aria-pressed='true'] .category-tile-name {
-  color: var(--paper-elevated);
+  color: #08111F;
 }
 
 .category-tile[aria-pressed='true'] .category-tile-count {
-  color: rgba(251, 249, 244, 0.75);
+  color: rgba(8, 17, 31, 0.78);
 }
 
 .category-tile-name {
