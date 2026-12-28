@@ -10,15 +10,15 @@
   --ink-muted: #6F7A90;
 
   --rule: #252C3B;
-  --rule-strong: #3B82F6;
+  --rule-strong: #22C55E;
 
-  /* Print-ink game accents with electric blue primary */
+  /* Print-ink game accents with green primary */
   --ink-x: #F87171;
   --ink-x-wash: rgba(248, 113, 113, 0.16);
-  --ink-o: #3B82F6;
-  --ink-o-wash: rgba(59, 130, 246, 0.18);
-  --ink-win: #60A5FA;
-  --ink-win-wash: rgba(59, 130, 246, 0.22);
+  --ink-o: #22C55E;
+  --ink-o-wash: rgba(34, 197, 94, 0.18);
+  --ink-win: #4ADE80;
+  --ink-win-wash: rgba(74, 222, 128, 0.22);
 
   --font-serif: 'Abadi', 'Abadi MT', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: 'Abadi', 'Abadi MT', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -39,14 +39,14 @@
   --ink-muted: #7C756A;
 
   --rule: #D6CFC1;
-  --rule-strong: #1E4E8C;
+  --rule-strong: #16A34A;
 
   --ink-x: #C63D2B;
   --ink-x-wash: #F7E5E2;
-  --ink-o: #1E4E8C;
-  --ink-o-wash: #E3EAF4;
-  --ink-win: #2563EB;
-  --ink-win-wash: rgba(37, 99, 235, 0.14);
+  --ink-o: #16A34A;
+  --ink-o-wash: #DCFCE7;
+  --ink-win: #16A34A;
+  --ink-win-wash: rgba(22, 163, 74, 0.14);
 }
 
 *,
@@ -149,14 +149,14 @@ code {
 }
 
 .btn-primary {
-  background: #3B82F6;
-  color: #08111F;
-  border-color: #3B82F6;
+  background: #22C55E;
+  color: #07160D;
+  border-color: #22C55E;
 }
 
 .btn-primary:hover {
-  background: #60A5FA;
-  border-color: #60A5FA;
+  background: #4ADE80;
+  border-color: #4ADE80;
 }
 
 .btn-secondary {
